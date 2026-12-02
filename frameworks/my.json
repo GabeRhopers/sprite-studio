@@ -1,0 +1,16 @@
+{
+  "_about": "Free sprites for new games and experiments. Copy 'default' and override what you need.",
+  "default": {
+    "name": "Free sprite",
+    "canvas": [48, 32],
+    "pixelScale": 3,
+    "margin": 1,
+    "facing": "right",
+    "bodyRadius": 8,
+    "poses": ["idle", "move", "attack", "hurt"],
+    "framesPerPose": 5,
+    "rules": ["Face right. Games flip the drawing when the character turns left.", "Keep the margin empty so outlines never get cut off."]
+  },
+  "small": { "extends": "default", "name": "Small sprite (16x16)", "canvas": [16, 16], "pixelScale": 6, "margin": 0, "bodyRadius": 5 },
+  "tall": { "extends": "default", "name": "Tall character (32x48)", "canvas": [32, 48], "bodyRadius": 10 }
+}

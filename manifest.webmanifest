@@ -1,0 +1,9 @@
+{
+  "name": "Sprite Studio",
+  "short_name": "Sprite Studio",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#15181d",
+  "theme_color": "#15181d",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

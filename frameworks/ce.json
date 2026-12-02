@@ -1,0 +1,221 @@
+{
+  "_about": "Sprite framework: the shared rules every creature drawing follows, so the studio and the game agree on size, center and mouth. A species framework copies 'default' and overrides only what it needs.",
+  "default": {
+    "name": "Standard creature",
+    "canvas": [
+      48,
+      32
+    ],
+    "pixelScale": 3,
+    "margin": 2,
+    "facing": "right",
+    "bodyRadius": 8,
+    "mouth": [
+      40,
+      16
+    ],
+    "mouthRadius": 0.6,
+    "poses": [
+      "idle",
+      "move",
+      "attack",
+      "damage",
+      "celebrate",
+      "rest"
+    ],
+    "framesPerPose": 5,
+    "rules": [
+      "Face right. The game flips the drawing when the creature swims left.",
+      "The center of the canvas is the center of the body: the creature turns around this point and its hitbox circle sits here.",
+      "Keep the margin empty on every side, in every frame, so outlines, tail swings and open jaws never get cut off.",
+      "Put the mouth marker where the creature eats. The game uses it for eating and biting.",
+      "Draw at least one frame in idle or move. Empty poses fall back to idle."
+    ]
+  },
+  "crocodile": {
+    "extends": "default",
+    "name": "Crocodile",
+    "canvas": [
+      80,
+      56
+    ],
+    "bodyRadius": 9,
+    "mouth": [
+      70,
+      28
+    ],
+    "notes": "Wide and tall so the long snout, an open jaw and a tail curling up all fit with room to spare, even at level 30. Every stage uses this same canvas: a small hatchling simply leaves more empty space."
+  },
+  "fish": {
+    "extends": "default",
+    "name": "Fish",
+    "canvas": [
+      40,
+      32
+    ],
+    "bodyRadius": 10,
+    "mouth": [
+      36,
+      16
+    ],
+    "notes": "Small and medium reef fish (Blue Tang, Reef Snapper). About 3.5 world pixels per art pixel in the game."
+  },
+  "bigfish": {
+    "extends": "default",
+    "name": "Big fish",
+    "canvas": [
+      80,
+      48
+    ],
+    "bodyRadius": 14,
+    "mouth": [
+      70,
+      27
+    ],
+    "notes": "Large reef fish such as the Red Grouper."
+  },
+  "shark": {
+    "extends": "default",
+    "name": "Shark",
+    "canvas": [
+      112,
+      56
+    ],
+    "bodyRadius": 24,
+    "mouth": [
+      101,
+      30
+    ],
+    "notes": "Long predators: room for a tall dorsal fin and a crescent tail."
+  },
+  "mosa": {
+    "extends": "default",
+    "name": "Mosa",
+    "canvas": [
+      64,
+      48
+    ],
+    "bodyRadius": 8,
+    "mouth": [
+      57,
+      22
+    ],
+    "notes": "Mike's long sea reptile. Wide for the long snout and tail, tall so the tail can curl up or down while swimming. Every stage uses this canvas; the eye stays in the same place in every frame so the mouth does not jump."
+  },
+  "white_shark": {
+    "extends": "default",
+    "name": "White Shark",
+    "canvas": [
+      64,
+      48
+    ],
+    "bodyRadius": 8,
+    "mouth": [
+      56,
+      22
+    ],
+    "notes": "The third playable hero, drawn in the same style as Mike's Croc and Mosa. Tall enough for the dorsal fin, the crescent tail swinging up and down, and the eggshell and cap on the hatchling. The eye stays in the same place in every frame so the mouth does not jump."
+  },
+  "crab": {
+    "extends": "default",
+    "name": "Crab",
+    "canvas": [
+      48,
+      32
+    ],
+    "bodyRadius": 7,
+    "mouth": [
+      36,
+      12
+    ],
+    "notes": "The Checkpoint Crab, seen from the front (it scuttles sideways). Wide for both claws, tall for the eye stalks, claws and legs. The game keeps it upright: it never tilts, it only turns left and right."
+  },
+  "whale": {
+    "extends": "default",
+    "name": "Whale",
+    "canvas": [
+      192,
+      72
+    ],
+    "bodyRadius": 38,
+    "mouth": [
+      161,
+      52
+    ],
+    "notes": "The biggest creatures (Sperm Whale): long body, square head, flukes that swing up and down. About 5 world pixels per art pixel."
+  },
+  "fang": {
+    "extends": "default",
+    "name": "Elder Shark",
+    "canvas": [
+      100,
+      60
+    ],
+    "bodyRadius": 14,
+    "mouth": [
+      84,
+      36
+    ],
+    "pixelScale": 2,
+    "notes": "The fourth playable hero, the Elder Shark (called Fang until Nov 26; the id stays 'fang' so saves keep working): a pixel-art great white from Rhopers' sheets, converted by tools/fang/convert_fang.py, with the swim from his Nov 26 sheet (tools/fang/update_swim.py). Long, with room above and below for the tail curving down while it swims. The snout stays in the same place in every frame so the mouth does not jump."
+  },
+  "elder_croc": {
+    "extends": "default",
+    "name": "Elder Croc",
+    "canvas": [
+      100,
+      56
+    ],
+    "bodyRadius": 14,
+    "mouth": [
+      80,
+      32
+    ],
+    "pixelScale": 2,
+    "notes": "The fifth playable hero: a pixel-art crocodile from a sheet of poses (idle, walk, bite, hurt), converted by tools/elder/convert_elder.py. Long poses for swimming and biting, standing poses for the level-up roar and the hurt flash, so the canvas is tall enough for both. The snout stays in the same place in the swim and bite frames."
+  },
+  "spino": {
+    "extends": "default",
+    "name": "Spino",
+    "canvas": [
+      112,
+      52
+    ],
+    "bodyRadius": 14,
+    "mouth": [
+      105,
+      23
+    ],
+    "pixelScale": 2,
+    "notes": "The sixth playable hero: Mike's brown spinosaurus with a tall sail, one sheet per stage (the hatchling inside its egg, the adult with yellow stripes), each with idle, swim, swim attack and hurt facing left, converted by tools/spino/convert_spino.py with the Sprite Studio skin engine (skinmaker.js). Long and low with room for the sail; the snout stays put in the swim and bite frames."
+  },
+  "fisher_ape": {
+    "extends": "default",
+    "name": "Fisher Ape",
+    "canvas": [
+      48,
+      48
+    ],
+    "bodyRadius": 12,
+    "mouth": [
+      38,
+      10
+    ],
+    "notes": "The Fisher Ape (an enemy in a rowboat, Nov 27): a standing monkey with a fishing rod, from Rhopers' sheet, converted by tools/fisher/convert_fisher.py. Feet on the bottom line, face in column 21, rod up on the right. Poses: idle, move (walk), attack (cast, hook), damage (hook), celebrate (catch, celebration)."
+  },
+  "raptor": {
+    "extends": "default",
+    "name": "Drifter Raptor",
+    "canvas": [
+      112,
+      64
+    ],
+    "bodyRadius": 14,
+    "mouth": [
+      96,
+      26
+    ],
+    "pixelScale": 2,
+    "notes": "The seventh playable hero and the first land hero: Mike's red feathered raptor with teal feathers and a grey beak, from three sheets (idle, walk, bite; 4 frames each, facing left), converted by tools/raptor/convert_raptor.py with the Sprite Studio skin engine. Long tail and a tall crest; the snout stays put in the walk and bite frames."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "_about": "Season's Battle card art: one still 16x16 picture per card, Endesga 32 palette.",
+  "default": {
+    "name": "Card art",
+    "canvas": [16, 16],
+    "pixelScale": 6,
+    "margin": 0,
+    "facing": "right",
+    "poses": ["card"],
+    "framesPerPose": 1,
+    "rules": ["One picture per card, 16 by 16 pixels.", "Use the game palette so the card matches the board."]
+  }
+}

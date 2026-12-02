@@ -1,0 +1,30 @@
+{
+  "_about": "Sprite frameworks for ZooMoon: the shared rules a drawing follows so the studio and the game agree on size and markers. A framework copies 'default' and overrides only what it needs.",
+  "default": {
+    "name": "Standard ZooMoon sprite",
+    "canvas": [32, 32],
+    "pixelScale": 1,
+    "margin": 1,
+    "facing": "right",
+    "bodyRadius": 8,
+    "mouth": [28, 16],
+    "mouthRadius": 0.6,
+    "poses": ["idle", "run", "jump", "fall", "bite", "claw", "hurt", "dash"],
+    "framesPerPose": 5,
+    "rules": [
+      "Face right. The game flips the drawing when the character turns left.",
+      "Feet on the bottom row of the canvas: the game stands the character on its feet.",
+      "Keep the margin empty on every side, in every frame, so outlines and claws never get cut off.",
+      "Put the mouth marker on the snout. Bites land in front of it.",
+      "Draw at least one frame in idle or run. Empty poses use the game's own drawing."
+    ]
+  },
+  "zoomoon_hero": {
+    "extends": "default",
+    "name": "ZooMoon Raptor (hero)",
+    "canvas": [70, 41],
+    "bodyRadius": 12,
+    "mouth": [66, 22],
+    "notes": "Mike's red feathered raptor with teal feathers and a grey snout, from the four draft sheets (idle, walk, bite, attack), converted by tools/raptor/convert.py. Feet stand on row 40; the physics box (24 x 22) sits on them."
+  }
+}

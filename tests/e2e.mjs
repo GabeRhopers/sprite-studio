@@ -77,7 +77,74 @@ await page.click('#btnTry');
 ok(await waitFor(() => !!document.getElementById('useFile') && !!document.getElementById('usePlay')), 'Use in game offers the project file and a link to the game');
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/use.png` });
 
-// 7. iPad portrait fits.
+// 7. Rotate / Scale (RotSprite): a line turned 90 degrees stands up; a 30 degree turn keeps only palette colors.
+await page.goto(URL0 + '?game=my');
+await waitFor(() => !!document.getElementById('projName').value);
+const line = { name: 'Line test', w: 8, h: 8, palette: ['#000000', '#e43b44', '#63c74d'], game: 'my',
+  poses: [{ name: 'idle', fps: 6, frames: ['........' + '........' + '........' + '.111111.' + '........' + '........' + '........' + '........'] }] };
+await page.setInputFiles('#projIn', { name: 'line.sprite.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(line)) });
+await waitFor(() => document.getElementById('projName').value === 'Line test');
+await waitFor(() => !!window.StudioTools);
+await page.click('#rotFree');
+ok(await waitFor(() => !!document.getElementById('rsPrev')), 'Rotate / Scale opens with a preview');
+await page.click('[data-ang="90"]');
+ok(await G(() => /8×8/.test(document.getElementById('rsInfo').textContent)), 'a 90 degree turn of the 8x8 frame stays 8x8');
+await page.click('#rsGo');
+await page.click('#applyBtn');
+const frame0 = () => G(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('mystudio:p') && JSON.parse(localStorage.getItem(x)).name === 'Line test');
+  return k ? JSON.parse(localStorage.getItem(k)).poses[0].frames[0] : ''; });
+ok(await waitFor(async () => true) && await (async () => { for (let i = 0; i < 40; i++) { const f = await frame0(); const cols = new Set(); let n = 0;
+  for (let j = 0; j < f.length; j++) if (f[j] === '1') { n++; cols.add(j % 8); } if (n === 6 && cols.size === 1) return true; await page.waitForTimeout(150); } return false; })(), 'the line now stands up (6 pixels in one column)');
+await page.click('#rotFree'); await waitFor(() => !!document.getElementById('rsPrev'));
+await page.fill('#rsAn', '30'); await page.dispatchEvent('#rsAn', 'change');
+ok(await G(() => { const c = document.getElementById('rsPrev'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const seen = new Set();
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3]) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return seen.size === 1 && seen.has('228,59,68'); }), 'a 30 degree turn uses only the line\'s own color');
+await page.click('#rsNo');
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/rotate.png` });
+
+// 8. Import a palette: paste codes and add them; Lospec by name; replace remaps the drawing.
+await page.selectOption('#presets', 'import');
+await waitFor(() => !!document.getElementById('piText'));
+await page.fill('#piText', '#123456 #abcdef nonsense #123456');
+ok(await G(() => document.querySelectorAll('#piSw span').length === 2), 'pasted codes show as 2 colors');
+await page.click('#piGo');
+ok(await waitFor(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('mystudio:p') && JSON.parse(localStorage.getItem(x)).name === 'Line test');
+  return k && JSON.parse(localStorage.getItem(k)).palette.includes('#abcdef'); }), 'Add puts them in the palette');
+await page.route('https://lospec.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: 'Two Tone', author: 'Tester', colors: ['ff0000', '0000ff'] }) }));
+await page.selectOption('#presets', 'import');
+await waitFor(() => !!document.getElementById('piName'));
+await page.fill('#piName', 'https://lospec.com/palette-list/two-tone');
+await page.click('#piGet');
+ok(await waitFor(() => /Two Tone by Tester/.test(document.getElementById('piMsg').textContent)), 'a Lospec palette is fetched by its link, with credit');
+await page.check('input[name=piMode][value=replace]');
+await page.click('#piGo');
+ok(await waitFor(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('mystudio:p') && JSON.parse(localStorage.getItem(x)).name === 'Line test'); if (!k) return false;
+  const d = JSON.parse(localStorage.getItem(k)); return d.palette.join() === '#ff0000,#0000ff' && /0/.test(d.poses[0].frames[0]) && !/[1-9]/.test(d.poses[0].frames[0]); }),
+  'Replace swaps the palette and moves the red line to the closest new color');
+
+// 9. Picture import with image-q: a gradient photo, 4 new colors, dithered.
+const png = await G(() => { const c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 96, 64); const gr = g.createLinearGradient(8, 0, 88, 0); gr.addColorStop(0, '#20c060'); gr.addColorStop(1, '#2040e0');
+  g.fillStyle = gr; g.fillRect(8, 8, 80, 48); return c.toDataURL('image/png').split(',')[1]; });
+await page.click('#btnProjects'); await waitFor(() => !!document.getElementById('npGo')); await page.fill('#npName', 'Photo test'); await page.click('#npGo');
+await page.click('#btnImport'); await waitFor(() => !!document.getElementById('imDither'));
+await page.selectOption('#imSmooth', '1'); await page.fill('#imCols', '4'); await page.selectOption('#imDither', 'floyd-steinberg');
+const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#imPick')]);
+await chooser.setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+ok(await waitFor(() => /Imported/.test(document.getElementById('toast').textContent), 20000), 'the picture imports');
+const photo = await (async () => { for (let i = 0; i < 40; i++) { const d = await G(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('mystudio:p') && JSON.parse(localStorage.getItem(x)).name === 'Photo test');
+  return k ? JSON.parse(localStorage.getItem(k)) : null; }); if (d && /[^.]/.test(d.poses[0].frames[0])) return d; await page.waitForTimeout(150); } return null; })();
+ok(!!photo, 'the frame is filled');
+if (photo) {
+  const f = photo.poses[0].frames[0], used = new Set([...f].filter((c) => c !== '.'));
+  ok([...used].every((c) => '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.indexOf(c) < photo.palette.length), 'every pixel uses a palette color');
+  ok(photo.palette.length >= 32 && photo.palette.length <= 36, `at most 4 colors were added (${photo.palette.length})`);
+  ok(used.size >= 3, `dithering mixes several colors across the gradient (${used.size})`);
+  ok(f.indexOf('.') === 0, 'the white border stays transparent');
+}
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/photo.png` });
+
+// 10. iPad portrait fits.
 await page.setViewportSize({ width: 820, height: 1180 });
 await page.goto(URL0 + '?game=ce');
 await waitFor(() => !/My character/.test(document.getElementById('projName').value));

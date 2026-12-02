@@ -8,4 +8,10 @@
 - To add a game: profile in `games.js`, `frameworks/<id>.json`, optional seeds, a line in `sw.js` CORE, and a test in `tests/e2e.mjs`.
 - Keep in step with the game copies: Creature Evolution `public/studio/`, JurassicVania `studio/` (published page). Plan: games link here and keep only "Open project file".
 - Roadmap: `sprite-studio/CENTRAL_STUDIO_PLAN.md` in the Game Makers project (next: cleanEdge + Lospec + image-q, then cartoon mode, then converters).
-- Tests: `npm test` (Playwright, 22 checks) must pass before release; GitHub Actions runs them, then publishes to Pages.
+- `tools.js` (ES module, also `window.StudioTools`): pure helpers `scale2x`, `rotateScale` (RotSprite / simple), `parsePalette`
+  (Lospec JSON, .hex, .gpl, loose hex), `lospecSlug`, `nearestColor`, `remapPalette`. Unit tests: `tests/tools.test.mjs`.
+- Picture import uses image-q (`vendor/image-q.js`, ESM, loaded on first import with `import()`; keep the `.js` name: hosts
+  serve `.mjs` with the wrong type). Options in `S.importOpts` / `centralstudio.import`.
+- Lospec: `https://lospec.com/palette-list/<slug>.json` (CORS open); blocked inside a Claude page, so the dialog falls back to file/paste.
+- Tests: `npm test` (unit + 36 Playwright checks) must pass before release; GitHub Actions runs them, then publishes to Pages.
+- Release: bump `CACHE` in `sw.js` and the version in package.json; list new files in `sw.js` CORE and the Pages copy step.

@@ -22,7 +22,7 @@ jobs:
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v5
-      - run: mkdir site && cp -r index.html games.js skinmaker.js sw.js manifest.webmanifest icon.svg palette-endesga32.json fonts frameworks seeds site/
+      - run: mkdir site && cp -r index.html games.js tools.js vendor skinmaker.js sw.js manifest.webmanifest icon.svg palette-endesga32.json fonts frameworks seeds site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with: { path: site }

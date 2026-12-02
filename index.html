@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#15181d">
 <script src="games.js"></script>
+<script type="module">import * as T from "./tools.js"; window.StudioTools = T;</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link href="fonts/fonts.css" rel="stylesheet" />
 <style>
@@ -134,6 +135,11 @@ footer { border-top: 1px solid var(--line); padding: 8px 16px 10px; display: gri
 }
 .btnlink { display: inline-flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-height: 38px; color: var(--ink); text-decoration: none; }
 #gamePick { max-width: 190px; }
+.rsprev { width: 100%; height: 200px; image-rendering: pixelated; background: repeating-conic-gradient(#2a303a 0 25%, #222831 0 50%) 0 0 / 16px 16px; border: 1px solid var(--line); border-radius: 8px; object-fit: contain; }
+.swatches { display: flex; flex-wrap: wrap; gap: 3px; min-height: 22px; margin: 6px 0; }
+.swatches span { width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgba(255,255,255,.15); }
+textarea.paste { width: 100%; min-height: 64px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font: 13px/1.4 monospace; }
+label.opt { display: flex; gap: 6px; align-items: center; }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
 </style>
 </head>
@@ -221,6 +227,7 @@ footer { border-top: 1px solid var(--line); padding: 8px 16px 10px; display: gri
       <div class="row">
         <select id="presets" aria-label="Add preset colors">
           <option value="">Add preset colors…</option>
+          <option value="import">Import a palette (Lospec, file or paste)…</option>
           <option value="game">Game palette (Endesga 32)</option>
           <option value="croc">Crocodile greens</option>
           <option value="ocean">Ocean</option>
@@ -248,6 +255,7 @@ footer { border-top: 1px solid var(--line); padding: 8px 16px 10px; display: gri
         <button id="flipH" title="Flip left/right">Flip ⇆</button>
         <button id="flipV" title="Flip up/down">Flip ⇅</button>
         <button id="rot" title="Rotate selection 90° clockwise">Rotate ↻</button>
+        <button id="rotFree" title="Rotate to any angle and resize, keeping pixel art clean">Rotate / Scale…</button>
       </div>
       <div class="row" style="margin-top:6px">
         <button id="nudL" title="Move 1 pixel left">◀</button>
@@ -295,6 +303,7 @@ footer { border-top: 1px solid var(--line); padding: 8px 16px 10px; display: gri
 <div class="modal" id="modal"><div class="dialog" id="dialog"></div></div>
 <input type="file" id="fileIn" accept="image/*" hidden>
 <input type="file" id="projIn" accept=".json,application/json" hidden>
+<input type="file" id="palIn" accept=".hex,.gpl,.txt,.json,.pal,text/plain,application/json" hidden>
 <input type="file" id="skFile" accept="image/*" hidden>
 <script type="module">import * as SM from './skinmaker.js'; window.SkinMaker = SM; window.dispatchEvent(new Event('skinmaker'));</script>
 <div id="toast" role="status"></div>
@@ -1077,41 +1086,78 @@ function openCanvasSettings() {
 function nearestIndex(rgb, pal) { let best = -1, bd = 1e9; pal.forEach((h, i) => { const [r, g, b] = hexToRgb(h);
   const d = (r - rgb[0]) ** 2 + (g - rgb[1]) ** 2 + (b - rgb[2]) ** 2; if (d < bd) { bd = d; best = i; } }); return { i: best, d: bd }; }
 $('btnImport').onclick = () => {
-  openModal(`<h3>Import a picture</h3><p class="label">Turns a drawing or photo into pixels for the current frame, using your palette (new colors are added when needed).</p>
-    <div class="row"><label><input type="checkbox" id="imWhite" checked> White background = transparent</label></div>
-    <div class="row"><label class="label" for="imCols">Max new colors</label><input type="number" id="imCols" value="8" min="0" max="32" style="width:80px"></div>
+  let o = S.importOpts; if (!o) { try { o = JSON.parse(localStorage.getItem('centralstudio.import') || 'null'); } catch {} }
+  o = { white: true, cols: 8, smooth: false, dither: 'nearest', ...(o || {}) };
+  const ditherOpt = (v, t) => `<option value="${v}"${o.dither === v ? ' selected' : ''}>${t}</option>`;
+  openModal(`<h3>Import a picture</h3><p class="label">Turns a drawing, sheet or photo into pixels for the current frame, using your palette.</p>
+    <div class="row"><label class="opt"><input type="checkbox" id="imWhite"${o.white ? ' checked' : ''}> White background = transparent</label></div>
+    <div class="row"><label class="label" for="imSmooth">Resize</label><select id="imSmooth"><option value="0"${o.smooth ? '' : ' selected'}>Sharp: pixel art, drawings, sheets</option><option value="1"${o.smooth ? ' selected' : ''}>Smooth: photos, paintings</option></select></div>
+    <div class="row"><label class="label" for="imCols">New colors (0 = only my palette)</label><input type="number" id="imCols" value="${o.cols}" min="0" max="32" style="width:80px"></div>
+    <div class="row"><label class="label" for="imDither">Dithering</label><select id="imDither">${ditherOpt('nearest', 'None: flat colors')}${ditherOpt('floyd-steinberg', 'Floyd-Steinberg: soft blends')}${ditherOpt('atkinson', 'Atkinson: crisp, retro')}${ditherOpt('sierra-lite', 'Sierra Lite: light blends')}</select></div>
+    <p class="label">Dithering mixes dots of two colors to fake the in-between ones. It helps photos and gradients; keep None for clean pixel art.</p>
     <div class="row"><button id="imPick" class="on">Choose picture…</button><button id="imNo">Cancel</button></div>`, () => {
     $('imNo').onclick = closeModal;
-    $('imPick').onclick = () => { S.importOpts = { white: $('imWhite').checked, cols: +$('imCols').value | 0 }; closeModal(); $('fileIn').click(); };
+    $('imPick').onclick = () => { S.importOpts = { white: $('imWhite').checked, cols: Math.max(0, Math.min(32, +$('imCols').value | 0)), smooth: $('imSmooth').value === '1', dither: $('imDither').value };
+      try { localStorage.setItem('centralstudio.import', JSON.stringify(S.importOpts)); } catch {}
+      closeModal(); $('fileIn').click(); };
   });
 };
+let IQ = null; // image-q (MIT), loaded the first time a picture is imported
+async function imageQ() { if (!IQ) IQ = await import('./vendor/image-q.js'); return IQ; }
+/** Picture -> indexed frame: crop to the drawing, fit the canvas, pick colors (image-q Wu quantizer), map with optional dithering. */
+async function importPicture(img, opts) {
+  const p = P();
+  const big = document.createElement('canvas'); big.width = img.width; big.height = img.height;
+  const bg = big.getContext('2d'); bg.drawImage(img, 0, 0); const src = bg.getImageData(0, 0, img.width, img.height).data;
+  let minX = img.width, minY = img.height, maxX = -1, maxY = -1;
+  for (let y = 0; y < img.height; y += 2) for (let x = 0; x < img.width; x += 2) { const k = (y * img.width + x) * 4;
+    const white = src[k] > 235 && src[k + 1] > 235 && src[k + 2] > 235; if (src[k + 3] > 40 && !white) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); } }
+  if (maxX < 0) { toast('The picture looks empty'); return; }
+  const bw = maxX - minX + 1, bh = maxY - minY + 1; const s = Math.min(p.w / bw, p.h / bh);
+  const tw = Math.max(1, Math.round(bw * s)), th = Math.max(1, Math.round(bh * s));
+  const offX = Math.floor((p.w - tw) / 2), offY = Math.floor((p.h - th) / 2);
+  // 1. Resize: sharp = the color at the center of each new pixel; smooth = the average of its area.
+  let px;
+  if (opts.smooth) {
+    // White paper becomes see-through before averaging, so the drawing's edges keep their own colors.
+    if (opts.white) { const all = bg.getImageData(0, 0, img.width, img.height); const a = all.data;
+      for (let k = 0; k < a.length; k += 4) if (a[k] > 225 && a[k + 1] > 225 && a[k + 2] > 225) a[k + 3] = 0; bg.putImageData(all, 0, 0); }
+    const sm = document.createElement('canvas'); sm.width = tw; sm.height = th; const sg = sm.getContext('2d');
+    sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = 'high'; sg.drawImage(big, minX, minY, bw, bh, 0, 0, tw, th); px = sg.getImageData(0, 0, tw, th).data; }
+  else { px = new Uint8ClampedArray(tw * th * 4);
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const sx = Math.min(img.width - 1, Math.floor(minX + (x + 0.5) / s)), sy = Math.min(img.height - 1, Math.floor(minY + (y + 0.5) / s));
+      const k = (sy * img.width + sx) * 4; px.set(src.subarray(k, k + 4), (y * tw + x) * 4); } }
+  const clear = new Uint8Array(tw * th); let opaque = 0;
+  for (let i = 0; i < tw * th; i++) { const k = i * 4;
+    if (px[k + 3] < 100 || (opts.white && px[k] > 225 && px[k + 1] > 225 && px[k + 2] > 225)) clear[i] = 1; else opaque++; px[k + 3] = 255; }
+  if (!opaque) { toast('Only white was found: untick "White background = transparent"'); return; }
+  const iq = await imageQ();
+  // 2. New colors: the picture's main colors (Wu quantizer) that the palette does not have yet.
+  const pal = p.palette.slice(); let added = 0;
+  if (opts.cols > 0 && pal.length < MAX_COLORS) {
+    const only = new Uint8Array(opaque * 4); let j = 0; for (let i = 0; i < tw * th; i++) if (!clear[i]) { only.set(px.subarray(i * 4, i * 4 + 4), j * 4); j++; }
+    const built = iq.buildPaletteSync([iq.utils.PointContainer.fromUint8Array(only, opaque, 1)],
+      { colors: Math.min(64, opts.cols + 8), paletteQuantization: 'wuquant', colorDistanceFormula: 'euclidean-bt709-noalpha' });
+    for (const pt of built.getPointContainer().getPointArray()) {
+      if (added >= opts.cols || pal.length >= MAX_COLORS) break;
+      if (nearestIndex([pt.r, pt.g, pt.b], pal).d > 1800) { pal.push(rgbToHex(pt.r, pt.g, pt.b)); added++; }
+    }
+  }
+  // 3. Map every pixel to the palette, with the chosen dithering.
+  const iqPal = new iq.utils.Palette(); for (const h of pal) { const [r, g, b] = hexToRgb(h); iqPal.add(iq.utils.Point.createByRGBA(r, g, b, 255)); }
+  const outPx = iq.applyPaletteSync(iq.utils.PointContainer.fromUint8Array(new Uint8Array(px.buffer.slice(0)), tw, th), iqPal,
+    { colorDistanceFormula: 'euclidean-bt709-noalpha', imageQuantization: opts.dither || 'nearest' }).toUint8Array();
+  const byRgb = new Map(); pal.forEach((h, i) => { const [r, g, b] = hexToRgb(h); const key = (r << 16) | (g << 8) | b; if (!byRgb.has(key)) byRgb.set(key, i); });
+  pushUndo(); p.palette = pal; const f = ensureFrame(); f.fill(-1);
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const i = y * tw + x; if (clear[i]) continue; const k = i * 4;
+    const key = (outPx[k] << 16) | (outPx[k + 1] << 8) | outPx[k + 2];
+    f[(y + offY) * p.w + (x + offX)] = byRgb.has(key) ? byRgb.get(key) : nearestIndex([outPx[k], outPx[k + 1], outPx[k + 2]], pal).i; }
+  changed(true); toast(`Imported${added ? `, added ${added} colors` : ''}`);
+}
 $('fileIn').onchange = () => {
   const file = $('fileIn').files[0]; if (!file) return;
-  const img = new Image(); img.onload = () => {
-    const p = P(); const opts = S.importOpts || { white: true, cols: 8 };
-    // Crop to the drawing's non-white bounds, then fit inside the canvas keeping proportions.
-    const big = document.createElement('canvas'); big.width = img.width; big.height = img.height;
-    const bg = big.getContext('2d'); bg.drawImage(img, 0, 0); const src = bg.getImageData(0, 0, img.width, img.height).data;
-    let minX = img.width, minY = img.height, maxX = -1, maxY = -1;
-    for (let y = 0; y < img.height; y += 2) for (let x = 0; x < img.width; x += 2) { const k = (y * img.width + x) * 4;
-      const white = src[k] > 235 && src[k + 1] > 235 && src[k + 2] > 235; if (src[k + 3] > 40 && !white) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); } }
-    if (maxX < 0) { toast('The picture looks empty'); return; }
-    const bw = maxX - minX + 1, bh = maxY - minY + 1; const s = Math.min(p.w / bw, p.h / bh);
-    const tw = Math.max(1, Math.round(bw * s)), th = Math.max(1, Math.round(bh * s));
-    const offX = Math.floor((p.w - tw) / 2), offY = Math.floor((p.h - th) / 2);
-    pushUndo(); const f = ensureFrame(); f.fill(-1); let added = 0;
-    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
-      // Sample the center of each target pixel's area.
-      const sx = Math.min(img.width - 1, Math.floor(minX + (x + 0.5) / s)), sy = Math.min(img.height - 1, Math.floor(minY + (y + 0.5) / s));
-      const k = (sy * img.width + sx) * 4; const rgb = [src[k], src[k + 1], src[k + 2]];
-      if (src[k + 3] < 100) continue;
-      if (opts.white && rgb[0] > 225 && rgb[1] > 225 && rgb[2] > 225) continue;
-      let { i, d } = nearestIndex(rgb, p.palette);
-      if ((i < 0 || d > 1800) && added < opts.cols && p.palette.length < MAX_COLORS) { p.palette.push(rgbToHex(...rgb)); i = p.palette.length - 1; added++; }
-      f[(y + offY) * p.w + (x + offX)] = i;
-    }
-    changed(true); toast(`Imported${added ? `, added ${added} colors` : ''}`);
-  };
+  const img = new Image(); img.onload = () => importPicture(img, S.importOpts || { white: true, cols: 8, smooth: false, dither: 'nearest' }).catch((e) => { console.error('import', e); toast('Could not import that picture'); });
+  img.onerror = () => toast('That file is not a picture');
   img.src = URL.createObjectURL(file); $('fileIn').value = '';
 };
 
@@ -1415,6 +1461,85 @@ $('selAllBtn').onclick = () => { commitFloat(); S.sel = { x: 0, y: 0, w: P().w, 
 $('flipH').onclick = () => transform('flipH'); $('flipV').onclick = () => transform('flipV'); $('rot').onclick = () => {
   if (!S.float && S.sel) { pushUndo(); const f = curFrame(); S.float = { ...S.sel, data: readRegion(f, S.sel) }; clearRegion(f, S.sel); S.sel = null; }
   transform('rot'); setTool('select'); };
+// ------------------------------------------------------------------ rotate / scale (RotSprite, tools.js)
+function drawIndexed(c, r, pal) { c.width = r.w; c.height = r.h; const g = c.getContext('2d'); const img = g.createImageData(r.w, r.h); const rgb = pal.map(hexToRgb);
+  for (let i = 0; i < r.data.length; i++) { const v = r.data[i]; if (v >= 0 && rgb[v]) img.data.set([...rgb[v], 255], i * 4); } g.putImageData(img, 0, 0); }
+$('rotFree').onclick = () => {
+  if (!window.StudioTools) { toast('Still loading, try again in a moment'); return; }
+  if (!S.float && !curFrame()) { toast('Draw something first'); return; }
+  const src = S.float ? { x: S.float.x, y: S.float.y, w: S.float.w, h: S.float.h, data: S.float.data.slice() }
+    : (() => { const r = regionRect(); return { ...r, data: readRegion(curFrame(), r) }; })();
+  if (!src.data.some((v) => v >= 0)) { toast(S.sel ? 'The selection is empty' : 'This frame is empty'); return; }
+  const o = S.rotOpts || (S.rotOpts = { angle: 15, scale: 100, method: 'clean' });
+  openModal(`<h3>Rotate / Scale</h3><p class="label">${S.float ? 'The moving piece' : S.sel ? 'The selection' : 'The whole frame'} turns around its center. The result is a moving piece: drag it, then tap Place.</p>
+    <canvas id="rsPrev" class="rsprev"></canvas>
+    <div class="row"><label class="label" for="rsA">Angle</label><input type="range" id="rsA" min="-180" max="180" step="1" value="${o.angle}" style="flex:1"><input type="number" id="rsAn" min="-180" max="180" value="${o.angle}" style="width:70px"><span class="label">°</span></div>
+    <div class="row"><button data-ang="-90">−90</button><button data-ang="-45">−45</button><button data-ang="-15">−15</button><button data-ang="0">0</button><button data-ang="15">+15</button><button data-ang="45">+45</button><button data-ang="90">+90</button></div>
+    <div class="row"><label class="label" for="rsS">Size</label><input type="range" id="rsS" min="25" max="400" step="5" value="${o.scale}" style="flex:1"><span id="rsSv" class="label">${o.scale}%</span></div>
+    <div class="row"><label class="label" for="rsM">Method</label><select id="rsM"><option value="clean"${o.method === 'clean' ? ' selected' : ''}>Clean pixel art (RotSprite)</option><option value="simple"${o.method === 'simple' ? ' selected' : ''}>Simple (nearest pixel)</option></select><span id="rsInfo" class="label"></span></div>
+    <div class="row"><button id="rsGo" class="on">Apply</button><button id="rsNo">Cancel</button></div>`, () => {
+    let res = null;
+    const update = () => { o.angle = Math.max(-180, Math.min(180, +$('rsA').value || 0)); o.scale = +$('rsS').value; o.method = $('rsM').value;
+      $('rsAn').value = o.angle; $('rsSv').textContent = o.scale + '%';
+      res = window.StudioTools.rotateScale(src.data, src.w, src.h, o.angle, o.scale / 100, o.method);
+      drawIndexed($('rsPrev'), res, P().palette); $('rsInfo').textContent = `${res.w}×${res.h}`; };
+    $('rsA').oninput = update; $('rsS').oninput = update; $('rsM').onchange = update;
+    $('rsAn').onchange = () => { $('rsA').value = $('rsAn').value; update(); };
+    document.querySelectorAll('[data-ang]').forEach((b) => b.onclick = () => { $('rsA').value = b.dataset.ang; update(); });
+    $('rsNo').onclick = closeModal;
+    $('rsGo').onclick = () => {
+      if (res.w > 256 || res.h > 256) { toast('That is too big: make it smaller'); return; }
+      pushUndo();
+      if (!S.float) { clearRegion(ensureFrame(), src); S.sel = null; }
+      S.float = { x: Math.round(src.x + src.w / 2 - res.w / 2), y: Math.round(src.y + src.h / 2 - res.h / 2), w: res.w, h: res.h, data: res.data };
+      closeModal(); setTool('select'); changed(true); toast('Drag it into place, then tap Place');
+    };
+    update();
+  });
+};
+
+// ------------------------------------------------------------------ import a palette (Lospec, file, paste; tools.js)
+function openPaletteImport() {
+  const T = window.StudioTools; if (!T) { toast('Still loading, try again in a moment'); return; }
+  let colors = [], credit = '';
+  openModal(`<h3>Import a palette</h3><p class="label">Thousands of palettes made for pixel art are on lospec.com. Type a palette's name or paste its link, open a palette file (.hex, .gpl, .json), or paste color codes.</p>
+    <div class="row"><input type="text" id="piName" placeholder="Lospec name or link, e.g. Sweetie 16" style="flex:1" aria-label="Lospec palette name or link"><button id="piGet">Get</button></div>
+    <div class="row"><button id="piFile">Open palette file…</button></div>
+    <textarea id="piText" class="paste" placeholder="Or paste color codes: #1a1c2c #5d275d ..." aria-label="Color codes"></textarea>
+    <div id="piSw" class="swatches" aria-label="Colors found"></div><p id="piMsg" class="label">No colors yet.</p>
+    <label class="opt"><input type="radio" name="piMode" value="add" checked> Add these colors to my palette</label>
+    <label class="opt"><input type="radio" name="piMode" value="replace"> Replace my palette (every frame switches to the closest new colors; Undo brings it back)</label>
+    <div class="row"><button id="piGo" class="on" disabled>Use these colors</button><button id="piNo">Cancel</button></div>`, () => {
+    const show = (list, msg) => { colors = list; $('piSw').innerHTML = list.map((h) => `<span style="background:${h}" title="${h}"></span>`).join('');
+      $('piMsg').textContent = msg || (list.length ? `${list.length} colors${credit ? ' · ' + credit : ''}` : 'No colors found.'); $('piGo').disabled = !list.length; };
+    $('piText').oninput = () => { credit = ''; show(T.parsePalette($('piText').value)); };
+    $('piFile').onclick = () => $('palIn').click();
+    $('palIn').onchange = async () => { const f = $('palIn').files[0]; $('palIn').value = ''; if (!f) return; credit = f.name; show(T.parsePalette(await f.text())); };
+    $('piGet').onclick = async () => {
+      const slug = T.lospecSlug($('piName').value); if (!slug) { show([], 'Type a palette name first.'); return; }
+      show([], 'Getting it from Lospec…');
+      try {
+        const r = await fetch(`https://lospec.com/palette-list/${slug}.json`); if (!r.ok) throw new Error(r.status);
+        const j = await r.json(); credit = `${j.name || slug}${j.author ? ' by ' + j.author : ''} (lospec.com)`;
+        show(T.parsePalette(JSON.stringify(j)));
+      } catch { credit = ''; show([], `Could not get "${slug}" from Lospec here. On lospec.com, open the palette, download it as .hex, then use Open palette file.`); }
+    };
+    $('piNo').onclick = closeModal;
+    $('piGo').onclick = () => {
+      const mode = document.querySelector('input[name=piMode]:checked').value; pushUndo();
+      if (mode === 'replace') {
+        const map = T.remapPalette(P().palette, colors);
+        for (const po of P().poses) for (const f of po.frames) for (let i = 0; i < f.length; i++) if (f[i] >= 0) f[i] = map[f[i]];
+        if (S.float) for (let i = 0; i < S.float.data.length; i++) if (S.float.data[i] >= 0) S.float.data[i] = map[S.float.data[i]];
+        P().palette = colors.slice(); S.color = Math.min(S.color, colors.length - 1); toast(`Palette replaced (${colors.length} colors)`);
+      } else {
+        let n = 0; for (const h of colors) if (!P().palette.includes(h) && P().palette.length < MAX_COLORS) { P().palette.push(h); n++; }
+        toast(n ? `Added ${n} colors` : 'Those colors are already in the palette');
+      }
+      closeModal(); changed(true);
+    };
+  });
+}
 $('nudL').onclick = () => transform('L'); $('nudR').onclick = () => transform('R'); $('nudU').onclick = () => transform('U'); $('nudD').onclick = () => transform('D');
 $('outlineBtn').onclick = () => transform('outline'); $('clearBtn').onclick = () => transform('clear');
 $('dupFrame').onclick = () => frameOp('dup'); $('delFrame').onclick = () => frameOp('del');
@@ -1510,7 +1635,7 @@ $('delColor').onclick = () => { if (S.color < 0) return; const c = S.color;
   if (used) { toast('That color is used in a frame. Recolor those pixels first.'); return; }
   pushUndo(); P().palette.splice(c, 1); for (const po of P().poses) for (const f of po.frames) for (let i = 0; i < f.length; i++) if (f[i] > c) f[i]--;
   S.color = Math.min(c, P().palette.length - 1); changed(true); };
-$('presets').onchange = () => { const k = $('presets').value; $('presets').value = ''; if (!k) return; pushUndo(); let n = 0;
+$('presets').onchange = () => { const k = $('presets').value; $('presets').value = ''; if (!k) return; if (k === 'import') { openPaletteImport(); return; } pushUndo(); let n = 0;
   for (const h of PRESETS[k]) if (!P().palette.includes(h) && P().palette.length < MAX_COLORS) { P().palette.push(h); n++; }
   changed(true); toast(n ? `Added ${n} colors` : 'Those colors are already in the palette'); };
 $('btnOpen').onclick = () => {

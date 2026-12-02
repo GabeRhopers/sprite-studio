@@ -1,7 +1,7 @@
 // Offline support on GitHub Pages: the page and its files are kept after the first visit.
 // Pages are fetched fresh when online (so updates arrive), the cached copy is used offline.
-const CACHE = 'sprite-studio-v1';
-const CORE = ['./', 'index.html', 'games.js', 'skinmaker.js', 'palette-endesga32.json', 'manifest.webmanifest', 'icon.svg', 'fonts/fonts.css',
+const CACHE = 'sprite-studio-v2';
+const CORE = ['./', 'index.html', 'games.js', 'skinmaker.js', 'palette-endesga32.json', 'manifest.webmanifest', 'icon.svg', 'fonts/fonts.css', 'tools.js', 'vendor/image-q.js',
   'frameworks/ce.json', 'frameworks/jv.json', 'frameworks/sb.json', 'frameworks/my.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

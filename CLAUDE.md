@@ -13,5 +13,11 @@
 - Picture import uses image-q (`vendor/image-q.js`, ESM, loaded on first import with `import()`; keep the `.js` name: hosts
   serve `.mjs` with the wrong type). Options in `S.importOpts` / `centralstudio.import`.
 - Lospec: `https://lospec.com/palette-list/<slug>.json` (CORS open); blocked inside a Claude page, so the dialog falls back to file/paste.
-- Tests: `npm test` (unit + 36 Playwright checks) must pass before release; GitHub Actions runs them, then publishes to Pages.
+- Cartoon Studio: `cartoon.html` + `cartoon.js` (ES module). Frame = { lines, colors } canvases (+ `stale`/`url` PNG cache);
+  project file `{kind:'cartoon', name, w, h, game, poses:[{name,fps,frames:[{lines,colors}]}]}` (PNG data URLs or null),
+  `checkCartoonFile`. Stored in IndexedDB `centralstudio-cartoon` / store `projects`, key `<game>:<id>`; last project in
+  `centralstudio.cartoon.last.<game>`. Profiles: `cartoonSize`. Fill = `fillArea` (walls = Lines alpha >= 96, grows 2 px under
+  them); paper import = `paperToLines`. Brush = `vendor/perfect-freehand.js` (`getStroke`, `simulatePressure` unless pen).
+  `window.cartoon` (S, save, buildSheet, openProject) is for tests. Not in the Claude page's cloud db yet (frames are too big for a doc).
+- Tests: `npm test` (unit + 36 pixel + 28 cartoon Playwright checks) must pass before release; GitHub Actions runs them, then publishes to Pages.
 - Release: bump `CACHE` in `sw.js` and the version in package.json; list new files in `sw.js` CORE and the Pages copy step.

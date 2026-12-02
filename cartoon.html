@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Cartoon Studio</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#15181d">
+<link href="fonts/fonts.css" rel="stylesheet" />
+<script src="games.js"></script>
+<style>
+/* Cartoon Studio: same workshop look as the pixel studio. Layout: header | tools, stage, side panel | poses and frames. */
+:root { --bg: #15181d; --panel: #1f242c; --line: #333b47; --ink: #e8edf3; --muted: #95a1b2; --accent: #ffd23f; --good: #6fd08c; --bad: #ff6b6b;
+  --font-display: "Pixelify Sans", "Courier New", monospace; --font-body: "Work Sans", "Helvetica Neue", Arial, sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.4 var(--font-body); display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+[hidden] { display: none !important; }
+button, select, input { font: inherit; color: inherit; }
+button, .btnlink { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; cursor: pointer; min-height: 38px; touch-action: manipulation; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+button:hover { border-color: var(--muted); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.on { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .4; cursor: default; }
+select, input[type=text], input[type=number] { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 38px; }
+header { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.brand { font: 700 20px var(--font-display); color: var(--accent); white-space: nowrap; }
+.grow { flex: 1; }
+#saveState { color: var(--muted); font-size: 12px; min-width: 90px; }
+main { display: grid; grid-template-columns: 56px 1fr 260px; min-height: 0; }
+.rail { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-right: 1px solid var(--line); overflow-y: auto; }
+.rail button { width: 40px; height: 40px; padding: 0; font-size: 18px; }
+#stage { position: relative; overflow: hidden; touch-action: none; background: #0f1216; }
+#paper { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: 0 0 0 1px var(--line), 0 8px 30px rgba(0,0,0,.4);
+  background: repeating-conic-gradient(#2a303a 0 25%, #222831 0 50%) 0 0 / 24px 24px; }
+#paper.white { background: #fff; }
+#paper canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#onion { opacity: .28; }
+#hud { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; align-items: center; }
+#hud span { color: var(--muted); font-size: 12px; background: rgba(0,0,0,.4); padding: 4px 8px; border-radius: 6px; }
+.side { border-left: 1px solid var(--line); padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.side h2 { font: 600 12px var(--font-display); letter-spacing: .04em; color: var(--muted); margin: 0 0 6px; text-transform: uppercase; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.label { color: var(--muted); font-size: 12px; }
+#prev { width: 100%; aspect-ratio: 4 / 3; background: #2a8fc4; border-radius: 8px; image-rendering: auto; }
+.swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.swatches button { min-height: 24px; height: 24px; padding: 0; border-radius: 5px; }
+.swatches button.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+#curColor { width: 44px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
+.layers button { flex: 1; }
+input[type=range] { flex: 1; accent-color: var(--accent); }
+footer { border-top: 1px solid var(--line); padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+#poses { display: flex; gap: 6px; overflow-x: auto; }
+#poses button { white-space: nowrap; }
+#poses .label { margin-left: 5px; }
+.btnlink { color: var(--ink); }
+#frames { display: flex; gap: 8px; overflow-x: auto; align-items: stretch; }
+.slot { width: 96px; min-width: 96px; height: 76px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--panel); position: relative; }
+.slot canvas { width: 100%; height: 100%; object-fit: contain; }
+.slot.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.slot .n { position: absolute; left: 6px; bottom: 3px; font-size: 11px; color: var(--muted); }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; place-items: center; z-index: 10; padding: 16px; }
+.modal.open { display: grid; }
+#dialog { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; width: min(520px, 100%); max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+#dialog h3 { margin: 0; font: 700 18px var(--font-display); color: var(--accent); }
+.plist { display: flex; flex-direction: column; gap: 6px; }
+.plist .item { display: flex; gap: 6px; }
+.plist .item button:first-child { flex: 1; justify-content: flex-start; }
+#toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%) translateY(20px); background: #0b0d10; border: 1px solid var(--line); padding: 8px 14px;
+  border-radius: 8px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 20; }
+#toast.show { opacity: 1; transform: translateX(-50%); }
+@media (max-width: 900px) {
+  main { grid-template-columns: 56px 1fr; grid-template-rows: 1fr auto; }
+  .side { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); flex-direction: row; overflow-x: auto; max-height: 210px; }
+  .side > section { min-width: 240px; }
+}
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Cartoon Studio</div>
+  <select id="gamePick" aria-label="Game"></select>
+  <a class="btnlink" id="toPixel" href="index.html" title="Back to the pixel art studio">Pixel studio</a>
+  <input id="projName" type="text" aria-label="Project name" value="">
+  <button id="btnProjects">Projects</button>
+  <div class="grow"></div>
+  <button id="btnUndo" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="btnRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  <button id="btnImport" title="Put a drawing or photo on the current layer">Import picture</button>
+  <button id="btnExport">Export</button>
+  <span id="saveState">Loading…</span>
+</header>
+<main>
+  <nav class="rail" aria-label="Tools">
+    <button data-tool="brush" title="Brush (B). Apple Pencil pressure makes lines thicker">🖌️</button>
+    <button data-tool="eraser" title="Eraser (E)">🩹</button>
+    <button data-tool="fill" title="Fill (G): stops at the lines on the Lines layer">🪣</button>
+    <button data-tool="picker" title="Pick a color (I)">💧</button>
+    <button data-tool="hand" title="Move the view (H, or hold Space)">✋</button>
+    <button id="btnOnion" title="Show the previous frame faintly">🧅</button>
+    <button id="btnPaper" title="White paper or see-through background">📄</button>
+    <button id="zIn" title="Zoom in">+</button>
+    <button id="zOut" title="Zoom out">−</button>
+    <button id="zFit" title="Fit to screen">⤢</button>
+  </nav>
+  <div id="stage">
+    <div id="paper"><canvas id="onion"></canvas><canvas id="colors"></canvas><canvas id="lines"></canvas><canvas id="live"></canvas></div>
+    <div id="hud"><span id="coords"></span></div>
+  </div>
+  <aside class="side">
+    <section>
+      <h2>Preview</h2>
+      <canvas id="prev" width="240" height="180"></canvas>
+      <div class="row"><label class="label" for="fps">Speed</label><input type="range" id="fps" min="1" max="16" value="6"><span id="fpsVal" class="label"></span></div>
+    </section>
+    <section>
+      <h2>Layer</h2>
+      <div class="row layers"><button id="layLines" title="Ink and outlines: draw here first">Lines</button><button id="layColors" title="Colors under the lines: fill stops at the lines">Colors</button></div>
+      <p class="label" style="margin:6px 0 0">Draw the outline on Lines, then fill on Colors: the bucket stops at the lines.</p>
+    </section>
+    <section>
+      <h2>Brush</h2>
+      <div class="row"><input type="color" id="curColor" aria-label="Color" value="#181425"><label class="label" for="size">Size</label><input type="range" id="size" min="1" max="80" value="8"><span id="sizeVal" class="label"></span></div>
+      <div class="row" style="margin-top:6px"><label class="label" for="smooth">Smoothing</label><input type="range" id="smooth" min="0" max="95" value="55"></div>
+      <div id="swatches" class="swatches" style="margin-top:8px" aria-label="Palette"></div>
+    </section>
+  </aside>
+</main>
+<footer>
+  <div id="poses" role="tablist" aria-label="Poses"></div>
+  <div id="frames"></div>
+</footer>
+<div id="modal" class="modal"><div id="dialog" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="picIn" accept="image/*" hidden>
+<input type="file" id="projIn" accept=".json,application/json" hidden>
+<script type="module" src="cartoon.js"></script>
+</body>
+</html>

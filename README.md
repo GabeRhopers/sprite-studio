@@ -14,13 +14,24 @@ One sprite editor for all of Rhopers' games. Pick the game at the top; each game
 - **Import a palette** (top of the "Add preset colors" menu): a Lospec palette by name or link (lospec.com), a palette file (.hex, .gpl, .json, .txt) or pasted color codes. *Add* puts the new colors in your palette; *Replace* swaps the whole palette and moves every frame to the closest new colors (Undo brings it back). Inside Claude the page cannot reach Lospec; download the .hex there and use Open palette file.
 - **Import picture**, now with choices: Sharp (pixel art, drawings, sheets) or Smooth (photos, paintings) resizing, up to 32 new colors picked from the picture (Wu quantizer), and dithering (None, Floyd-Steinberg, Atkinson, Sierra Lite). Choices are remembered.
 
+## Cartoon Studio (v1.2, `cartoon.html`, the "Cartoon ✏️" button)
+Smooth drawing for cartoon sprites, with the same games, poses and up to 5 frames a pose.
+- **Brush** with Apple Pencil pressure (perfect-freehand), size and smoothing, **eraser**, **fill**, **color picker**, the game palette.
+- **Two layers a frame:** Lines (ink) and Colors underneath. Draw the outline on Lines, then fill on Colors: the bucket stops at
+  the lines and tucks the color under their soft edges.
+- Once an Apple Pencil touches the screen, fingers no longer draw (palm rejection); use the hand tool or Space to move the view.
+- Onion skin, white or see-through paper, zoom, undo/redo (25 steps), live animation preview.
+- **Import picture** onto the current layer; a paper drawing's white becomes see-through (scans of Mike's drawings).
+- **Export:** sprite sheet PNG + frames JSON (same format as the pixel studio), one frame as PNG, or a project file (`.cartoon.json`).
+- Projects are kept in this browser (IndexedDB), per device, not in the cloud yet: export a project file to move or back it up.
+
 ## Moving drawings between the studio and a game
 - **Use in game** saves the drawing for its game. Where the studio and the game share a web address (both on `gaberhopers.github.io`), Creature Evolution opens it right away.
 - Otherwise it gives you a **project file** (`.sprite.json`) and a link to the game. Open the file in the game's own studio with **Open project file**, or paste it to Claude to make it the official drawing.
 - **Projects > Open project file** opens a `.sprite.json` from any studio. Files are checked first; broken ones are refused with a clear message.
 
 ## Run and test
-Open `index.html` through any static web server. Tests: `npm install && npx playwright install chromium && npm test` (unit tests for `tools.js`, then 36 browser checks; add `--shots` to `node tests/e2e.mjs` for screenshots in `tests/out`).
+Open `index.html` through any static web server. Tests: `npm install && npx playwright install chromium && npm test` (unit tests for `tools.js`, then 36 pixel and 28 cartoon browser checks; add `--shots` to `node tests/e2e.mjs` for screenshots in `tests/out`).
 
 ## Credits
-Palette: Endesga 32 by ENDESGA (lospec.com). Picture colors and dithering: image-q by Igor Bezkrovnyi (MIT, `vendor/`). Rotation: RotSprite method by Xenowhirl, Scale2x/EPX by Andrea Mazzoleni and Eric Johnston (own code in `tools.js`). Palettes fetched from Lospec belong to their authors (credited in the import dialog). Fonts: Pixelify Sans and Work Sans, SIL Open Font License (see `fonts/`). Studio code started from Creature Evolution's Sprite Studio.
+Palette: Endesga 32 by ENDESGA (lospec.com). Picture colors and dithering: image-q by Igor Bezkrovnyi (MIT, `vendor/`). Cartoon brush: perfect-freehand by Steve Ruiz (MIT, `vendor/`). Rotation: RotSprite method by Xenowhirl, Scale2x/EPX by Andrea Mazzoleni and Eric Johnston (own code in `tools.js`). Palettes fetched from Lospec belong to their authors (credited in the import dialog). Fonts: Pixelify Sans and Work Sans, SIL Open Font License (see `fonts/`). Studio code started from Creature Evolution's Sprite Studio.

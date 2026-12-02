@@ -85,3 +85,70 @@ export function nearestColor(hex, palette) {
 }
 /** For replacing a palette: old index -> closest index in the new palette. */
 export function remapPalette(oldPalette, newPalette) { return oldPalette.map((h) => nearestColor(h, newPalette)); }
+
+// ------------------------------------------------------------------ cartoon helpers (RGBA images: Uint8ClampedArray, 4 bytes a pixel)
+
+/**
+ * Paper drawing -> line layer: white paper becomes see-through, darker strokes stay solid, with soft edges.
+ * `soft` (0..255) is how light a pixel may be and still count a little; the pixel's own color is kept.
+ */
+export function paperToLines(rgba, soft = 230) {
+  const out = new Uint8ClampedArray(rgba.length);
+  for (let k = 0; k < rgba.length; k += 4) {
+    const lo = Math.min(rgba[k], rgba[k + 1], rgba[k + 2]);
+    let a = lo >= soft ? 0 : Math.min(255, Math.round(((soft - lo) / soft) * 255 * 1.6));
+    a = Math.round(a * (rgba[k + 3] / 255));
+    out[k] = rgba[k]; out[k + 1] = rgba[k + 1]; out[k + 2] = rgba[k + 2]; out[k + 3] = a;
+  }
+  return out;
+}
+
+/**
+ * Paint bucket for cartoon layers. Fills the area around (x, y) on `target` that has the same color as the start point
+ * (within `tol`) and is not covered by a line on `walls` (alpha >= `wallAlpha`; pass null to use no walls). The fill then
+ * grows `grow` pixels under the lines, so no thin gap shows between a line's soft edge and the color.
+ * Returns the number of pixels filled. `color` = [r, g, b, a].
+ */
+export function fillArea(target, walls, w, h, x, y, color, { tol = 32, wallAlpha = 96, grow = 2 } = {}) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (x < 0 || y < 0 || x >= w || y >= h) return 0;
+  const wall = (i) => !!walls && walls[i * 4 + 3] >= wallAlpha;
+  const s = (y * w + x) * 4;
+  if (wall(y * w + x)) return 0;
+  const sr = target[s], sg = target[s + 1], sb = target[s + 2], sa = target[s + 3];
+  if (sr === color[0] && sg === color[1] && sb === color[2] && sa === color[3]) return 0;
+  const same = (i) => { const k = i * 4;
+    if (sa === 0) return target[k + 3] <= tol;
+    return Math.abs(target[k] - sr) <= tol && Math.abs(target[k + 1] - sg) <= tol && Math.abs(target[k + 2] - sb) <= tol && Math.abs(target[k + 3] - sa) <= tol; };
+  const mark = new Uint8Array(w * h); const stack = [y * w + x]; mark[y * w + x] = 1; let n = 0;
+  while (stack.length) {
+    const i = stack.pop(); n++;
+    const px = i % w, py = (i / w) | 0;
+    const nb = [px > 0 ? i - 1 : -1, px < w - 1 ? i + 1 : -1, py > 0 ? i - w : -1, py < h - 1 ? i + w : -1];
+    for (const j of nb) if (j >= 0 && !mark[j] && !wall(j) && same(j)) { mark[j] = 1; stack.push(j); }
+  }
+  // Grow under the lines (only into wall pixels), so the color tucks under the ink.
+  let edge = []; for (let i = 0; i < w * h; i++) if (mark[i] === 1) edge.push(i);
+  for (let g = 0; g < grow && walls; g++) {
+    const next = [];
+    for (const i of edge) { const px = i % w, py = (i / w) | 0;
+      for (const j of [px > 0 ? i - 1 : -1, px < w - 1 ? i + 1 : -1, py > 0 ? i - w : -1, py < h - 1 ? i + w : -1])
+        if (j >= 0 && !mark[j] && wall(j)) { mark[j] = 2; next.push(j); } }
+    edge = next;
+  }
+  for (let i = 0; i < w * h; i++) if (mark[i]) { const k = i * 4; target[k] = color[0]; target[k + 1] = color[1]; target[k + 2] = color[2]; target[k + 3] = color[3]; }
+  return n;
+}
+
+/** Checks a cartoon project file before it is opened. Returns an error message or null. */
+export function checkCartoonFile(d) {
+  if (!d || typeof d !== 'object' || d.kind !== 'cartoon') return 'That file is not a cartoon project.';
+  if (!Number.isInteger(d.w) || !Number.isInteger(d.h) || d.w < 16 || d.h < 16 || d.w > 2048 || d.h > 2048) return 'The canvas size in that file is not valid.';
+  if (!Array.isArray(d.poses) || !d.poses.length || d.poses.length > 40) return 'That file has no poses.';
+  for (const po of d.poses) {
+    if (!po || typeof po.name !== 'string' || !Array.isArray(po.frames) || po.frames.length > 5) return 'A pose in that file is not valid.';
+    for (const f of po.frames) for (const layer of ['lines', 'colors'])
+      if (f[layer] != null && !(typeof f[layer] === 'string' && f[layer].startsWith('data:image/png;base64,'))) return 'A frame in that file is not a picture.';
+  }
+  return null;
+}

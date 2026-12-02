@@ -65,3 +65,38 @@ test('nearestColor and remapPalette', () => {
   assert.equal(nearestColor('#cc2222', pal), 2);
   assert.deepEqual(remapPalette(['#fefefe', '#020202'], pal), [1, 0]);
 });
+
+import { paperToLines, fillArea, checkCartoonFile } from '../tools.js';
+const img = (w, h, f) => { const a = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a.set(f(x, y), (y * w + x) * 4); return a; };
+
+test('paperToLines: white paper vanishes, dark ink stays, color kept', () => {
+  const out = paperToLines(Uint8ClampedArray.from([255, 255, 255, 255, 20, 20, 20, 255, 200, 40, 40, 255, 240, 240, 240, 255]));
+  assert.equal(out[3], 0); assert.equal(out[7], 255); assert.ok(out[11] > 200); assert.equal(out[15], 0);
+  assert.deepEqual([out[8], out[9], out[10]], [200, 40, 40]);
+});
+
+test('fillArea stays inside a closed line and tucks under it', () => {
+  const W = 12, H = 12; // a square ring of ink from 2..9
+  const walls = img(W, H, (x, y) => [0, 0, 0, (x === 2 || x === 9 || y === 2 || y === 9) && x >= 2 && x <= 9 && y >= 2 && y <= 9 ? 255 : 0]);
+  const colors = new Uint8ClampedArray(W * H * 4);
+  const n = fillArea(colors, walls, W, H, 5, 5, [255, 0, 0, 255]);
+  assert.equal(n, 36); // the 6x6 inside
+  assert.equal(colors[(5 * W + 5) * 4 + 3], 255);
+  assert.equal(colors[(2 * W + 5) * 4 + 3], 255, 'grew under the ink');
+  assert.equal(colors[(0 * W + 0) * 4 + 3], 0, 'outside untouched');
+  assert.equal(fillArea(colors, walls, W, H, 2, 2, [0, 0, 255, 255]), 0, 'starting on a line fills nothing');
+});
+
+test('fillArea with no walls replaces one color region', () => {
+  const W = 4, H = 1; const t = Uint8ClampedArray.from([10, 10, 10, 255, 10, 10, 10, 255, 200, 0, 0, 255, 10, 10, 10, 255]);
+  assert.equal(fillArea(t, null, W, H, 0, 0, [0, 255, 0, 255]), 2);
+  assert.deepEqual(Array.from(t.slice(12, 16)), [10, 10, 10, 255]);
+});
+
+test('checkCartoonFile', () => {
+  const ok = { kind: 'cartoon', w: 64, h: 64, poses: [{ name: 'idle', fps: 6, frames: [{ lines: 'data:image/png;base64,AAA', colors: null }] }] };
+  assert.equal(checkCartoonFile(ok), null);
+  assert.match(checkCartoonFile({ ...ok, kind: 'pixel' }), /not a cartoon/);
+  assert.match(checkCartoonFile({ ...ok, w: 5000 }), /size/);
+  assert.match(checkCartoonFile({ ...ok, poses: [{ name: 'idle', frames: [{ lines: 'http://x' }] }] }), /picture/);
+});

@@ -147,6 +147,7 @@ label.opt { display: flex; gap: 6px; align-items: center; }
 <header>
   <div class="brand">Sprite Studio</div>
   <select id="gamePick" aria-label="Game" title="Which game these drawings are for"></select>
+  <a class="btnlink" id="toCartoon" href="cartoon.html" title="Smooth cartoon drawing with Apple Pencil pressure">Cartoon ✏️</a>
   <input id="projName" type="text" aria-label="Project name" value="">
   <button id="btnProjects" title="Open, create or delete projects">Projects</button>
   <button id="btnSettings" title="Canvas size">Canvas</button>
@@ -1606,6 +1607,7 @@ if (!GAME.newSkin) $('btnSkin').hidden = true;
 if (!GAME.markers) { const mb = document.querySelector('[data-tool=mouth]'); if (mb) mb.hidden = true; }
 if (!(GAME.tryPoses && GAME.tryPoses.length) && !GAME.play) $('btnTry').hidden = true;
 document.title = 'Sprite Studio · ' + GAME.name;
+$('toCartoon').href = 'cartoon.html?game=' + GAME_ID;
 $('btnTry').onclick = async () => {
   commitFloat();
   const want = GAME.tryPoses || [];

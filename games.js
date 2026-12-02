@@ -2,11 +2,12 @@
    a frameworks/<id>.json file and (optionally) starter drawings in seeds/<id>/.
    key: browser storage name. It matches the game's own studio, so on the same web address
    (gaberhopers.github.io) the game sees the drawings right away. */
+// cartoonSize: the canvas of a new drawing in Cartoon Studio (cartoon.html).
 window.STUDIO_GAMES = {
   ce: {
     name: 'Creature Evolution',
     key: 'spritestudio',
-    size: [48, 24],
+    size: [48, 24], cartoonSize: [480, 320],
     poses: ['idle', 'move', 'attack', 'damage', 'celebrate'],
     tryPoses: ['idle', 'move'],
     markers: true, jaws: true, newSkin: true,
@@ -33,7 +34,7 @@ window.STUDIO_GAMES = {
   jv: {
     name: 'JurassicVania',
     key: 'zmstudio',
-    size: [32, 32],
+    size: [32, 32], cartoonSize: [480, 288],
     poses: ['idle', 'run', 'jump', 'fall', 'bite', 'claw', 'hurt', 'dash'],
     tryPoses: ['idle', 'run'],
     markers: true,
@@ -45,7 +46,7 @@ window.STUDIO_GAMES = {
   sb: {
     name: "Season's Battle",
     key: 'sbstudio',
-    size: [16, 16],
+    size: [16, 16], cartoonSize: [256, 256],
     poses: ['card'],
     tryPoses: ['card'],
     markers: false,
@@ -54,7 +55,7 @@ window.STUDIO_GAMES = {
   my: {
     name: 'My own sprites',
     key: 'mystudio',
-    size: [48, 32],
+    size: [48, 32], cartoonSize: [512, 512],
     poses: ['idle', 'move', 'attack', 'hurt'],
     tryPoses: [],
     markers: false,

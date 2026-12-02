@@ -1474,7 +1474,9 @@ $('delPose').onclick = () => askConfirm(`Delete pose "${curPose().name}"?`, 'Its
 $('projName').onchange = () => { pushUndo(); P().name = $('projName').value.trim() || 'Untitled'; changed(true); };
 $('btnProjects').onclick = openProjects;
 $('gamePick').innerHTML = Object.entries(GAMES).map(([id, g]) => `<option value="${id}"${id === GAME_ID ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
-$('gamePick').onchange = async () => { const g = $('gamePick').value; setSave('Saving…'); await Promise.race([save(), new Promise((r) => setTimeout(r, 3000))]); location.href = location.pathname + '?game=' + g; };
+$('gamePick').onchange = async () => { const g = $('gamePick').value; setSave('Saving…'); await Promise.race([save(), new Promise((r) => setTimeout(r, 3000))]);
+  try { localStorage.setItem('centralstudio.game', g); } catch {} // remembered too, in case the address drops ?game
+  location.href = location.pathname + '?game=' + g; };
 if (!GAME.newSkin) $('btnSkin').hidden = true;
 if (!GAME.markers) { const mb = document.querySelector('[data-tool=mouth]'); if (mb) mb.hidden = true; }
 if (!(GAME.tryPoses && GAME.tryPoses.length) && !GAME.play) $('btnTry').hidden = true;

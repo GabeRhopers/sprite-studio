@@ -117,6 +117,32 @@ await waitFor(() => window.cartoon && window.cartoon.S.id);
 ok(await G(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'iPad portrait: nothing runs off the side');
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/cartoon_ipad.png` });
 
+// Touch gestures: a pinch zooms without leaving a stroke; a two-finger tap undoes; the empty space moves the paper.
+await page.goto(URL0 + 'cartoon.html?game=my');
+await waitFor(() => !!window.cartoon && !!window.cartoon.S.poses);
+const fire = (steps) => G(async (steps) => {
+  const live = document.getElementById('live'), stage = document.getElementById('stage');
+  for (const [type, id, x, y, wait] of steps) {
+    const r = live.getBoundingClientRect(); const cx = r.left + x * r.width, cy = r.top + y * r.height;
+    live.dispatchEvent(new PointerEvent('pointer' + type, { pointerId: id, pointerType: 'touch', clientX: cx, clientY: cy, bubbles: true, cancelable: true, buttons: type === 'up' ? 0 : 1, pressure: 0.5 }));
+    if (wait) await new Promise((res) => setTimeout(res, wait));
+  }
+}, steps);
+const cz = await G(() => window.cartoon.S.zoom), cu = await G(() => window.cartoon.S.undo.length);
+await fire([['down', 1, 0.45, 0.5], ['down', 2, 0.55, 0.5], ['move', 1, 0.35, 0.5], ['move', 2, 0.65, 0.5, 40], ['up', 1, 0.35, 0.5], ['up', 2, 0.65, 0.5]]);
+ok(await G((z) => window.cartoon.S.zoom > z * 1.5, cz), 'cartoon: pinching apart zooms in');
+ok(await G((u) => window.cartoon.S.undo.length === u, cu), 'cartoon: pinching leaves no stroke');
+await fire([['down', 1, 0.3, 0.3], ['move', 1, 0.4, 0.35], ['move', 1, 0.5, 0.4], ['up', 1, 0.5, 0.4, 50]]);
+ok(await G((u) => window.cartoon.S.undo.length === u + 1, cu), 'cartoon: one finger draws a stroke');
+await fire([['down', 1, 0.3, 0.6], ['down', 2, 0.6, 0.6], ['up', 1, 0.3, 0.6], ['up', 2, 0.6, 0.6]]);
+ok(await waitFor((u) => window.cartoon.S.undo.length === u, 3000, cu), 'cartoon: a two-finger tap undoes');
+await page.click('#zFit');
+const cp = await G(() => window.cartoon.S.panX);
+await G(() => { const st = document.getElementById('stage'), r = st.getBoundingClientRect();
+  const ev = (t, x) => new PointerEvent('pointer' + t, { pointerId: 9, pointerType: 'touch', clientX: r.left + x, clientY: r.top + 8, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1 });
+  st.dispatchEvent(ev('down', 10)); st.dispatchEvent(ev('move', 70)); st.dispatchEvent(ev('up', 70)); });
+ok(await G((p) => Math.abs(window.cartoon.S.panX - p - 60) < 2, cp), 'cartoon: dragging the empty space moves the paper');
+
 ok(errs.length === 0, `no page errors (${errs.join(' | ')})`);
 await browser.close(); server.close();
 console.log(fails ? `FAILED: ${fails}` : 'ALL PASSED');

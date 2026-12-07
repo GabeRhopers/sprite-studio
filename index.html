@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#15181d">
 <script src="games.js"></script>
+<script src="gestures.js"></script>
 <script type="module">import * as T from "./tools.js"; window.StudioTools = T;</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link href="fonts/fonts.css" rel="stylesheet" />
@@ -62,9 +63,11 @@ main { display: grid; grid-template-columns: 64px 1fr 280px; min-height: 0; }
 .rail { display: flex; flex-direction: column; gap: 6px; padding: 10px 8px; border-right: 1px solid var(--line); overflow-y: auto; }
 .rail button { width: 46px; height: 46px; padding: 0; font-size: 20px; display: grid; place-items: center; }
 .rail .sep { height: 1px; background: var(--line); margin: 4px 0; }
-.stage { position: relative; overflow: auto; background:
-  radial-gradient(circle at 50% 40%, #1c222b 0%, #121519 70%); display: grid; place-items: center; min-height: 0; touch-action: none; }
-#cv { image-rendering: pixelated; touch-action: none; box-shadow: 0 0 0 1px var(--line), 0 12px 40px rgba(0,0,0,.45); }
+.stage { position: relative; overflow: hidden; background:
+  radial-gradient(circle at 50% 40%, #1c222b 0%, #121519 70%); min-height: 0; touch-action: none; cursor: grab; }
+#cv { position: absolute; left: 0; top: 0; transform-origin: 0 0; image-rendering: pixelated; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px var(--line), 0 12px 40px rgba(0,0,0,.45); }
+.stage.panning, .stage.panning #cv { cursor: grabbing; }
+#penOnly.on { background: var(--accent); color: #111; }
 .stagebar { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .stagebar span { font-size: 12px; color: var(--muted); background: rgba(0,0,0,.4); padding: 4px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
 .side { border-left: 1px solid var(--line); padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
@@ -194,7 +197,8 @@ label.opt { display: flex; gap: 6px; align-items: center; }
     <div class="stagebar">
       <button id="zoomOut" title="Zoom out">−</button>
       <button id="zoomIn" title="Zoom in">+</button>
-      <button id="zoomFit" title="Fit to screen">Fit</button>
+      <button id="zoomFit" title="Fit to screen (0)">Fit</button>
+      <button id="penOnly" title="Pencil only: fingers move and zoom the drawing, only the Apple Pencil draws" aria-pressed="false">✍️</button>
       <span id="coords">–</span>
     </div>
   </div>
@@ -374,7 +378,7 @@ const S = {
   pose: 0, frame: 0,
   color: 1,                 // palette index; -1 = transparent
   tool: 'pencil', rectFill: false,
-  zoom: 12, grid: true, onion: true, mirX: false, mirY: false, guides: true,
+  zoom: 12, pinch: 1, panX: 0, panY: 0, penOnly: false, grid: true, onion: true, mirX: false, mirY: false, guides: true,
   sel: null,                // {x,y,w,h}
   float: null,              // {x,y,w,h,data:Int16Array} movable piece
   clip: null,               // {w,h,data}
@@ -390,7 +394,7 @@ const stage = $('stage');
 // ------------------------------------------------------------------ helpers
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800);
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), Math.max(1800, msg.length * 55));
 }
 const P = () => S.project;
 const curPose = () => P().poses[S.pose];
@@ -512,14 +516,32 @@ function ensureFrame() {
 
 // ------------------------------------------------------------------ rendering
 let hover = null, preview = null; // preview: {pts, v}
+// The view: the canvas is drawn at a whole zoom (crisp pixels) and placed at (panX, panY) in the stage. While two fingers
+// pinch, a CSS scale (S.pinch) follows them smoothly; when they lift, the zoom snaps to the nearest whole step.
+const ZMIN = 1, ZMAX = 64;
+function applyView() {
+  const r = stage.getBoundingClientRect(), z = S.zoom * S.pinch, W = P().w * z, H = P().h * z, keep = 48;
+  S.panX = Math.min(Math.max(S.panX, keep - W), Math.max(keep, r.width - keep));
+  S.panY = Math.min(Math.max(S.panY, keep - H), Math.max(keep, r.height - keep));
+  cv.style.transform = `translate(${S.panX}px, ${S.panY}px)` + (S.pinch !== 1 ? ` scale(${S.pinch})` : '');
+}
 function fitZoom() {
   const r = stage.getBoundingClientRect();
-  S.zoom = Math.max(2, Math.floor(Math.min((r.width - 40) / P().w, (r.height - 70) / P().h)));
+  S.zoom = Math.max(ZMIN, Math.min(ZMAX, Math.floor(Math.min((r.width - 40) / P().w, (r.height - 70) / P().h))));
+  S.pinch = 1; S.panX = (r.width - P().w * S.zoom) / 2; S.panY = (r.height - 40 - P().h * S.zoom) / 2;
   render();
 }
+/** Zoom to `z` keeping the point (cx, cy) of the stage under the same pixel (center of the stage by default). */
+function zoomTo(z, cx, cy) {
+  const r = stage.getBoundingClientRect(); cx ??= r.width / 2; cy ??= r.height / 2;
+  const old = S.zoom * S.pinch; z = Math.max(ZMIN, Math.min(ZMAX, z));
+  S.panX = cx - ((cx - S.panX) * z) / old; S.panY = cy - ((cy - S.panY) * z) / old; S.zoom = z; S.pinch = 1; render();
+}
+const zoomStep = (dir) => (dir > 0 ? S.zoom + (S.zoom < 8 ? 1 : 2) : S.zoom - (S.zoom <= 8 ? 1 : 2));
 function render() {
   const p = P(), z = S.zoom, W = p.w * z, H = p.h * z;
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  applyView();
   // Checkerboard = transparent.
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
     ctx.fillStyle = (x + y) % 2 ? '#2a2f37' : '#232830'; ctx.fillRect(x * z, y * z, z, z);
@@ -702,21 +724,48 @@ function cellAt(e) {
 }
 function inBox(b, x, y) { return b && x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h; }
 
-cv.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); cv.setPointerCapture(e.pointerId);
-  const { x, y } = cellAt(e);
-  let tool = spaceHand ? 'hand' : S.tool;
-  if (e.button === 2 && (tool === 'pencil' || tool === 'line' || tool === 'rect')) tool = 'eraser';
-  drag = { tool, x0: x, y0: y, last: { x, y }, cx: e.clientX, cy: e.clientY, sx: stage.scrollLeft, sy: stage.scrollTop };
-  const color = tool === 'eraser' ? -1 : S.color;
-  if (tool === 'hand') return;
+/** Tools that act once on a tap. With a finger they wait for the finger to lift, so a pinch never fills by accident. */
+function tapAction(tool, x, y) {
+  const color = S.color;
   if (tool === 'mouth') {
-    drag = null;
     if (!P().framework) { toast('Choose a framework in Canvas first'); return; }
     if (inside(x, y)) { pushUndo(); P().mouth = [x, y]; changed(true); toast('Mouth marker moved'); }
     return;
   }
-  if (tool === 'picker') { if (inside(x, y)) { const f = curFrame(); if (f) { S.color = f[idx(x, y)]; setTool('pencil'); renderPalette(); } } drag = null; return; }
+  if (tool === 'picker') { pickAt(x, y); setTool('pencil'); return; }
+  if (!inside(x, y)) return;
+  commitFloat(); pushUndo(); const f = ensureFrame();
+  if (tool === 'fill') { flood(f, x, y, color); for (const [px, py] of mirrorPoints(x, y).slice(1)) if (inside(px, py)) flood(f, px, py, color); changed(true); }
+  else { const from = f[idx(x, y)]; for (let i = 0; i < f.length; i++) if (f[i] === from) f[i] = color; changed(true); toast('Replaced that color in this frame'); }
+}
+function pickAt(x, y) { if (!inside(x, y)) return; const f = curFrame(); if (f) { S.color = f[idx(x, y)]; renderPalette(); } }
+function startPan(e) { drag = { tool: 'hand', cx: e.clientX, cy: e.clientY, sx: S.panX, sy: S.panY }; stage.classList.add('panning'); }
+function setPenOnly(on, quiet) {
+  S.penOnly = on; $('penOnly').classList.toggle('on', on); $('penOnly').setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem('centralstudio.penOnly', on ? '1' : '0'); } catch {}
+  if (!quiet) toast(on ? 'Pencil only: fingers move and zoom the drawing' : 'Fingers draw too');
+}
+/** A second finger landed: take back what the first one started. */
+function cancelStroke() {
+  if (!drag) return;
+  clearTimeout(drag.hold);
+  if (drag.pushed) { restore(S.undo.pop()); changed(true); }
+  preview = null; drag = null; stage.classList.remove('panning'); render();
+}
+cv.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); e.stopPropagation(); capture(cv, e);
+  if (GEST.busy()) return;
+  if (e.pointerType === 'pen' && localStorage.getItem('centralstudio.penOnly') === null) setPenOnly(true);
+  const { x, y } = cellAt(e);
+  let tool = spaceHand || e.button === 1 || (S.penOnly && e.pointerType === 'touch') ? 'hand' : S.tool;
+  if (e.button === 2 && (tool === 'pencil' || tool === 'line' || tool === 'rect')) tool = 'eraser';
+  if (tool === 'hand') { startPan(e); return; }
+  drag = { tool, x0: x, y0: y, last: { x, y }, cx: e.clientX, cy: e.clientY };
+  const color = tool === 'eraser' ? -1 : S.color;
+  if (['mouth', 'picker', 'fill', 'replace'].includes(tool)) {
+    if (e.pointerType === 'touch') { drag.deferred = true; return; }
+    drag = null; tapAction(tool, x, y); return;
+  }
   if (tool === 'select') {
     if (S.float && inBox(S.float, x, y)) { drag.mode = 'moveFloat'; drag.fx = S.float.x; drag.fy = S.float.y; return; }
     if (S.sel && !S.float && inBox(S.sel, x, y)) {
@@ -729,9 +778,15 @@ cv.addEventListener('pointerdown', (e) => {
   if (!inside(x, y) && tool !== 'line' && tool !== 'rect') { drag = null; return; }
   commitFloat();
   pushUndo(); const f = ensureFrame();
-  if (tool === 'pencil' || tool === 'eraser') { plot(f, x, y, color); changed(true); }
-  else if (tool === 'fill') { flood(f, x, y, color); for (const [px, py] of mirrorPoints(x, y).slice(1)) if (inside(px, py)) flood(f, px, py, color); changed(true); drag = null; }
-  else if (tool === 'replace') { const from = f[idx(x, y)]; for (let i = 0; i < f.length; i++) if (f[i] === from) f[i] = color; changed(true); drag = null; toast('Replaced that color in this frame'); }
+  drag.pushed = true;
+  if (tool === 'pencil' || tool === 'eraser') {
+    plot(f, x, y, color); changed(true);
+    // Touch and hold without moving: pick the color under the finger or pencil (the dot is taken back).
+    if (e.pointerType !== 'mouse') drag.hold = setTimeout(() => {
+      if (!drag || drag.moved) return;
+      restore(S.undo.pop()); drag = null; pickAt(x, y); if (S.tool === 'eraser') setTool('pencil'); changed(true); toast('Color picked');
+    }, 500);
+  }
   else if (tool === 'line' || tool === 'rect') { drag.color = color; preview = { pts: [[x, y]], v: color }; render(); }
 });
 
@@ -739,7 +794,10 @@ cv.addEventListener('pointermove', (e) => {
   const { x, y } = cellAt(e);
   hover = { x, y };
   if (!drag) { render(); return; }
-  if (drag.tool === 'hand') { stage.scrollLeft = drag.sx - (e.clientX - drag.cx); stage.scrollTop = drag.sy - (e.clientY - drag.cy); return; }
+  if (GEST.busy()) return;
+  if (drag.tool === 'hand') { S.panX = drag.sx + (e.clientX - drag.cx); S.panY = drag.sy + (e.clientY - drag.cy); applyView(); return; }
+  if (drag.deferred) { if (Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy) > 12) drag = null; return; }
+  if (x !== drag.x0 || y !== drag.y0) { drag.moved = true; clearTimeout(drag.hold); }
   const f = curPose().frames[S.frame];
   if (drag.tool === 'pencil' || drag.tool === 'eraser') {
     const v = drag.tool === 'eraser' ? -1 : S.color;
@@ -759,6 +817,8 @@ cv.addEventListener('pointermove', (e) => {
 
 function endDrag() {
   if (!drag) return;
+  clearTimeout(drag.hold); stage.classList.remove('panning');
+  if (drag.deferred) { const d = drag; drag = null; tapAction(d.tool, d.x0, d.y0); return; }
   if ((drag.tool === 'line' || drag.tool === 'rect') && preview) {
     const f = curPose().frames[S.frame]; for (const [x, y] of preview.pts) plot(f, x, y, preview.v);
     preview = null; changed(true);
@@ -767,6 +827,30 @@ function endDrag() {
   drag = null;
 }
 cv.addEventListener('pointerup', endDrag);
+// Dragging the empty space around the drawing moves it, whatever the tool.
+stage.addEventListener('pointerdown', (e) => {
+  if (e.target !== stage || GEST.busy()) return;
+  capture(stage, e); startPan(e);
+});
+stage.addEventListener('pointermove', (e) => { if (drag && drag.tool === 'hand' && e.target === stage && !GEST.busy()) { S.panX = drag.sx + (e.clientX - drag.cx); S.panY = drag.sy + (e.clientY - drag.cy); applyView(); } });
+stage.addEventListener('pointerup', (e) => { if (e.target === stage) endDrag(); });
+stage.addEventListener('pointercancel', (e) => { if (e.target === stage) endDrag(); });
+const GEST = window.StudioGestures.attach(stage, {
+  cancelStroke,
+  view(scale, dx, dy, cx, cy) {
+    const z0 = S.zoom * S.pinch, z = Math.max(ZMIN, Math.min(ZMAX, z0 * scale));
+    S.panX = cx - ((cx - S.panX) * z) / z0 + dx; S.panY = cy - ((cy - S.panY) * z) / z0 + dy;
+    S.pinch = z / S.zoom; applyView();
+  },
+  end() { if (S.pinch !== 1) { const r = stage.getBoundingClientRect(); zoomTo(Math.round(S.zoom * S.pinch), r.width / 2, r.height / 2); } },
+  undo() { undo(); toast('Undo'); },
+  redo() { redo(); toast('Redo'); },
+  tip: (t) => setTimeout(() => toast(t), 900),
+});
+window.StudioGestures.wheel(stage, {
+  zoomStep: (dir, cx, cy) => zoomTo(zoomStep(dir), cx, cy),
+  pan: (dx, dy) => { S.panX += dx; S.panY += dy; applyView(); },
+});
 cv.addEventListener('pointercancel', endDrag);
 cv.addEventListener('pointerleave', () => { hover = null; if (!drag) render(); });
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1566,6 +1650,7 @@ async function saveSet(rawName) {
   toast(`“${name}” is ready: ${data.poses.length} poses. Touch up any frame here.`);
 }
 window.setMaker = { start: startSetMaker, ST, save: saveSet };
+window.studio = { S, frame: () => { const f = curPose().frames[S.frame]; return f ? Array.from(f).join(',') : ''; } };
 
 // ------------------------------------------------------------------ export
 function buildSheet(scale) {
@@ -1641,9 +1726,11 @@ $('mirY').onclick = () => { S.mirY = !S.mirY; changed(false); };
 $('btnOnion').onclick = () => { S.onion = !S.onion; changed(false); };
 $('btnGrid').onclick = () => { S.grid = !S.grid; changed(false); };
 $('btnGuides').onclick = () => { S.guides = !S.guides; changed(false); };
-$('zoomIn').onclick = () => { S.zoom = Math.min(64, S.zoom + (S.zoom < 8 ? 1 : 2)); render(); };
-$('zoomOut').onclick = () => { S.zoom = Math.max(2, S.zoom - (S.zoom <= 8 ? 1 : 2)); render(); };
+$('zoomIn').onclick = () => zoomTo(zoomStep(1));
+$('zoomOut').onclick = () => zoomTo(zoomStep(-1));
 $('zoomFit').onclick = fitZoom;
+$('penOnly').onclick = () => setPenOnly(!S.penOnly);
+try { setPenOnly(localStorage.getItem('centralstudio.penOnly') === '1', true); } catch {}
 $('btnUndo').onclick = undo; $('btnRedo').onclick = redo;
 $('copyBtn').onclick = () => copy(false); $('cutBtn').onclick = () => copy(true); $('pasteBtn').onclick = paste;
 $('applyBtn').onclick = () => { commitFloat(); S.sel = null; changed(false); };
@@ -1852,6 +1939,9 @@ window.addEventListener('keydown', (e) => {
   const tools = { b: 'pencil', p: 'pencil', e: 'eraser', g: 'fill', i: 'picker', l: 'line', r: 'rect', c: 'replace', m: 'select', h: 'hand' };
   if (tools[k]) { setTool(tools[k]); return; }
   if (k === ' ') { spaceHand = true; e.preventDefault(); return; }
+  if (k === '+' || k === '=') { zoomTo(zoomStep(1)); return; }
+  if (k === '-' || k === '_') { zoomTo(zoomStep(-1)); return; }
+  if (k === '0') { fitZoom(); return; }
   if (k === 'enter') { commitFloat(); S.sel = null; changed(false); }
   if (k === 'escape') { commitFloat(); S.sel = null; changed(false); }
   if (k === 'delete' || k === 'backspace') transform('clear');

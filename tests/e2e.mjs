@@ -187,6 +187,65 @@ ok(!!dino && dino.w === 32 && dino.h === 32, 'saved on the JurassicVania canvas'
 ok(!!dino && dino.poses.length === 8 && dino.poses.every((p) => p.frames.length >= 1 && p.frames.every((f) => /[^.]/.test(f))), 'every pose has drawn frames');
 ok(!!dino && dino.poses.find((p) => p.name === 'run').frames.length === 1 && dino.poses.find((p) => p.name === 'idle').frames.length === 4, 'run = the drawing, idle = 4 breathing frames');
 
+// 12. Touch: two-finger pinch zooms without drawing, two fingers move, a two-finger tap undoes, dragging the empty space
+// moves the drawing, Pencil only turns fingers into moving, touch and hold picks a color.
+await page.goto(URL0 + '?game=my');
+await waitFor(() => !!document.getElementById('projName').value);
+await page.click('#zoomFit');
+// Fire touch / pen pointer events like a finger or an Apple Pencil would.
+const touch = (steps) => G(async (steps) => {
+  const cv = document.getElementById('cv'), stage = document.getElementById('stage');
+  for (const [type, id, x, y, kind, wait] of steps) {
+    const r = cv.getBoundingClientRect(); const cx = r.left + x * r.width, cy = r.top + y * r.height;
+    const target = document.elementFromPoint(cx, cy) === cv ? cv : stage;
+    (type === 'down' ? target : cv.hasPointerCapture(id) ? cv : stage.hasPointerCapture(id) ? stage : target).dispatchEvent(new PointerEvent('pointer' + type,
+      { pointerId: id, pointerType: kind || 'touch', clientX: cx, clientY: cy, bubbles: true, cancelable: true, isPrimary: id === 1, button: 0, buttons: type === 'up' ? 0 : 1 }));
+    if (wait) await new Promise((res) => setTimeout(res, wait));
+  }
+}, steps);
+await G(() => { document.querySelector('[data-tool=pencil]').click(); });
+const before12 = await G(() => window.studio.frame());
+const z0 = await G(() => window.studio.S.zoom);
+await touch([['down', 1, 0.45, 0.5], ['down', 2, 0.55, 0.5], ['move', 1, 0.35, 0.5], ['move', 2, 0.65, 0.5], ['move', 1, 0.25, 0.5], ['move', 2, 0.75, 0.5, 0, 50], ['up', 1, 0.25, 0.5], ['up', 2, 0.75, 0.5]]);
+ok(await G((z) => window.studio.S.zoom > z, z0), `pinching apart zooms in (${z0}x -> ${await G(() => window.studio.S.zoom)}x)`);
+ok(await G((b) => window.studio.frame() === b, before12), 'pinching leaves no dot on the drawing');
+const p0 = await G(() => [window.studio.S.panX, window.studio.S.panY]);
+await touch([['down', 1, 0.4, 0.4], ['down', 2, 0.6, 0.4], ['move', 1, 0.45, 0.5], ['move', 2, 0.65, 0.5, 0, 50], ['up', 1, 0.45, 0.5], ['up', 2, 0.65, 0.5]]);
+ok(await G((p) => Math.abs(window.studio.S.panX - p[0]) > 5 && Math.abs(window.studio.S.panY - p[1]) > 5, p0), 'two fingers move the drawing');
+// Draw a dot with one finger, then a quick two-finger tap takes it back.
+await page.click('#zoomFit');
+await touch([['down', 1, 0.5, 0.5], ['up', 1, 0.5, 0.5, 0, 60]]);
+ok(await G((b) => window.studio.frame() !== b, before12), 'one finger draws');
+await touch([['down', 1, 0.3, 0.3], ['down', 2, 0.6, 0.3], ['up', 1, 0.3, 0.3], ['up', 2, 0.6, 0.3]]);
+ok(await waitFor((b) => window.studio.frame() === b, 3000, before12), 'a two-finger tap undoes');
+// The empty space around the drawing: zoom out so there is some, then drag it with one finger.
+await page.click('#zoomFit');
+const p1 = await G(() => window.studio.S.panX);
+await G(() => { const st = document.getElementById('stage'), r = st.getBoundingClientRect();
+  const ev = (t, x) => new PointerEvent('pointer' + t, { pointerId: 9, pointerType: 'touch', clientX: r.left + x, clientY: r.top + 12, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1 });
+  st.dispatchEvent(ev('down', 20)); st.dispatchEvent(ev('move', 80)); st.dispatchEvent(ev('up', 80)); });
+ok(await G((p) => Math.abs(window.studio.S.panX - p - 60) < 2, p1), 'dragging the empty space moves the drawing');
+// Pencil only: fingers move, the pencil draws.
+await page.click('#penOnly');
+ok(await G(() => window.studio.S.penOnly && document.getElementById('penOnly').classList.contains('on')), 'Pencil only can be turned on');
+const p2 = await G(() => window.studio.S.panX);
+await touch([['down', 1, 0.5, 0.5], ['move', 1, 0.6, 0.5], ['up', 1, 0.6, 0.5]]);
+ok(await G((a) => window.studio.frame() === a[0] && window.studio.S.panX !== a[1], [before12, p2]), 'with Pencil only a finger moves instead of drawing');
+await touch([['down', 3, 0.5, 0.5, 'pen'], ['up', 3, 0.5, 0.5, 'pen']]);
+ok(await G((b) => window.studio.frame() !== b, before12), 'the pencil still draws');
+// Touch and hold with the pencil on that dot picks its color (and leaves nothing new).
+const drawn = await G(() => window.studio.frame());
+await G(() => { window.studio.S.color = 0; });
+await touch([['down', 3, 0.5, 0.5, 'pen', 700], ['up', 3, 0.5, 0.5, 'pen']]);
+ok(await G((d) => window.studio.frame() === d, drawn), 'touch and hold does not draw');
+ok(await G(() => window.studio.S.color !== 0 && /picked/i.test(document.getElementById('toast').textContent)), 'touch and hold picks the color');
+await page.click('#penOnly');
+// Zoom keys and the wheel.
+const z1 = await G(() => window.studio.S.zoom);
+await page.keyboard.press('+');
+ok(await G((z) => window.studio.S.zoom > z, z1), 'the + key zooms in');
+await page.keyboard.press('0');
+
 ok(errs.length === 0, `no page errors (${errs.join(' | ')})`);
 await browser.close(); server.close();
 console.log(fails ? `FAILED: ${fails}` : 'ALL PASSED');

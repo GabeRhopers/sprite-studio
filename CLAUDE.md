@@ -13,6 +13,12 @@
 - Picture import uses image-q (`vendor/image-q.js`, ESM, loaded on first import with `import()`; keep the `.js` name: hosts
   serve `.mjs` with the wrong type). Options in `S.importOpts` / `centralstudio.import`.
 - Lospec: `https://lospec.com/palette-list/<slug>.json` (CORS open); blocked inside a Claude page, so the dialog falls back to file/paste.
+- Touch (v1.4): `gestures.js` (plain script, `window.StudioGestures`: `attach(stage, {cancelStroke, view, end, undo, redo,
+  tip})` -> `{busy()}`, `wheel(stage, {zoomStep, pan})`, `capture(el, e)`). Two-finger pinch/pan in capture phase (tools must
+  return when `GEST.busy()`), 2-finger tap undo, 3 redo, first-touch tip (`centralstudio.touchTip`). Pixel studio view =
+  `S.zoom` (whole steps, crisp) + `S.pinch` (CSS scale while pinching) + `S.panX/panY` (`applyView`, `zoomTo`, `fitZoom`);
+  the stage no longer scrolls. Pencil only `S.penOnly` (`centralstudio.penOnly`, auto on first pen). Touch taps for
+  fill/replace/picker/mouth run on lift (`tapAction`); hold 500 ms = pick color. `window.studio` (S, frame) for tests.
 - Sprite Set Maker (v1.3): `setmaker.js` (ES module, `window.SetMaker`; pure, unit tests `tests/setmaker.test.mjs`) reuses
   skinmaker's sheet reader. `prepareDrawings` (base + "Frame of <pose>" drawings, one scale, game or picture colors, feet on
   the bottom margin) -> `guessBody` / `autoJoints` (neck, mouth, hip, tail, wing) -> `rigParts` (head, jaw, body, tail,
@@ -27,5 +33,5 @@
   `centralstudio.cartoon.last.<game>`. Profiles: `cartoonSize`. Fill = `fillArea` (walls = Lines alpha >= 96, grows 2 px under
   them); paper import = `paperToLines`. Brush = `vendor/perfect-freehand.js` (`getStroke`, `simulatePressure` unless pen).
   `window.cartoon` (S, save, buildSheet, openProject) is for tests. Not in the Claude page's cloud db yet (frames are too big for a doc).
-- Tests: `npm test` (unit + 46 pixel + 28 cartoon Playwright checks) must pass before release; GitHub Actions runs them, then publishes to Pages.
+- Tests: `npm test` (unit + 58 pixel + 34 cartoon Playwright checks) must pass before release; GitHub Actions runs them, then publishes to Pages.
 - Release: bump `CACHE` in `sw.js` and the version in package.json; list new files in `sw.js` CORE and the Pages copy step.

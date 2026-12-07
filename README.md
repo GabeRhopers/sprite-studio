@@ -14,6 +14,17 @@ One sprite editor for all of Rhopers' games. Pick the game at the top; each game
 - **Import a palette** (top of the "Add preset colors" menu): a Lospec palette by name or link (lospec.com), a palette file (.hex, .gpl, .json, .txt) or pasted color codes. *Add* puts the new colors in your palette; *Replace* swaps the whole palette and moves every frame to the closest new colors (Undo brings it back). Inside Claude the page cannot reach Lospec; download the .hex there and use Open palette file.
 - **Import picture**, now with choices: Sharp (pixel art, drawings, sheets) or Smooth (photos, paintings) resizing, up to 32 new colors picked from the picture (Wu quantizer), and dithering (None, Floyd-Steinberg, Atkinson, Sierra Lite). Choices are remembered.
 
+## Touch controls (v1.4, both studios, `gestures.js`)
+- **Two fingers:** pinch to zoom, drag to move the drawing, with any tool. A quick two-finger tap undoes, three fingers redo.
+  If the first finger already started a line or a dot, it is taken back when the second one lands.
+- **Drag the empty space** around the drawing with one finger (or the mouse) to move it, whatever the tool.
+- **Pencil only** (✍️ next to Fit): fingers only move and zoom, only the Apple Pencil draws. It turns on by itself the
+  first time a pencil touches the screen; tap ✍️ to change. (Cartoon Studio does the same after a pencil touch.)
+- **Touch and hold** with the pencil tool (finger or pencil) to pick the color under it.
+- With a finger, Fill, Replace, Pick and the mouth marker act when the finger lifts, so a pinch never fills by accident.
+- Mouse and trackpad: the wheel zooms where the pointer is, trackpad two-finger scroll moves, trackpad pinch zooms.
+  Keys: + and - zoom, 0 fits, Space or H to move.
+
 ## Sprite set from a picture (v1.3, the "Sprite set" button)
 Give it a picture with 1 to 10 drawings of one character (a sprite sheet, or one drawing on a plain background or a
 transparent PNG) and it makes every pose of the current game: idle, walk or swim, run, jump, fall, bite, claw, hurt,
@@ -45,7 +56,7 @@ Smooth drawing for cartoon sprites, with the same games, poses and up to 5 frame
 - **Projects > Open project file** opens a `.sprite.json` from any studio. Files are checked first; broken ones are refused with a clear message.
 
 ## Run and test
-Open `index.html` through any static web server. Tests: `npm install && npx playwright install chromium && npm test` (unit tests for `tools.js` and `setmaker.js`, then 46 pixel and 28 cartoon browser checks; add `--shots` to `node tests/e2e.mjs` for screenshots in `tests/out`).
+Open `index.html` through any static web server. Tests: `npm install && npx playwright install chromium && npm test` (unit tests for `tools.js` and `setmaker.js`, then 58 pixel and 34 cartoon browser checks; add `--shots` to `node tests/e2e.mjs` for screenshots in `tests/out`).
 
 ## Credits
 Palette: Endesga 32 by ENDESGA (lospec.com). Picture colors and dithering: image-q by Igor Bezkrovnyi (MIT, `vendor/`). Cartoon brush: perfect-freehand by Steve Ruiz (MIT, `vendor/`). Rotation: RotSprite method by Xenowhirl, Scale2x/EPX by Andrea Mazzoleni and Eric Johnston (own code in `tools.js`). Palettes fetched from Lospec belong to their authors (credited in the import dialog). Fonts: Pixelify Sans and Work Sans, SIL Open Font License (see `fonts/`). Studio code started from Creature Evolution's Sprite Studio.

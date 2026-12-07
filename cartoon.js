@@ -181,26 +181,44 @@ function doFill(x, y) {
 }
 function pick(x, y) { const f = F(); if (!f) return; x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= S.w || y >= S.h) return;
   for (const L of ['lines', 'colors']) { const d = ctx2(f[L]).getImageData(x, y, 1, 1).data; if (d[3] > 20) { S.color = '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join(''); renderTools(); return; } } }
+let tap = null; // a fill or pick with a finger waits for the finger to lift (a pinch never fills by accident)
 $('live').addEventListener('pointerdown', (e) => {
+  if (GEST.busy()) return;
   if (e.pointerType === 'pen') penSeen = true;
-  const wantsPan = S.tool === 'hand' || spaceDown || e.button === 1;
-  if (penSeen && e.pointerType === 'touch' && !wantsPan) return; // palm rejection once an Apple Pencil was used
-  $('live').setPointerCapture(e.pointerId);
+  // Once an Apple Pencil was used, fingers move the drawing (palm rejection) instead of drawing.
+  const wantsPan = S.tool === 'hand' || spaceDown || e.button === 1 || (penSeen && e.pointerType === 'touch');
+  capture($('live'), e);
   if (wantsPan) { pan = { id: e.pointerId, x: e.clientX, y: e.clientY, px: S.panX, py: S.panY }; return; }
   const [x, y] = toCanvas(e);
-  if (S.tool === 'fill') { doFill(x, y); return; }
-  if (S.tool === 'picker') { pick(x, y); return; }
+  if (S.tool === 'fill' || S.tool === 'picker') {
+    if (e.pointerType === 'touch') { tap = { id: e.pointerId, x, y, cx: e.clientX, cy: e.clientY, tool: S.tool }; return; }
+    if (S.tool === 'fill') doFill(x, y); else pick(x, y); return;
+  }
   stroke = { id: e.pointerId, pen: e.pointerType === 'pen', points: [[x, y, e.pressure || 0.5]] }; drawLive();
 });
 $('live').addEventListener('pointermove', (e) => {
+  if (GEST.busy()) return;
   if (pan && e.pointerId === pan.id) { S.panX = pan.px + e.clientX - pan.x; S.panY = pan.py + e.clientY - pan.y; applyView(); return; }
+  if (tap && e.pointerId === tap.id) { if (Math.hypot(e.clientX - tap.cx, e.clientY - tap.cy) > 12) tap = null; return; }
   if (!stroke || e.pointerId !== stroke.id) return;
   for (const ev of e.getCoalescedEvents ? e.getCoalescedEvents() : [e]) { const [x, y] = toCanvas(ev); stroke.points.push([x, y, ev.pressure || 0.5]); }
   drawLive();
 });
-const endPointer = (e) => { if (pan && e.pointerId === pan.id) { pan = null; return; } if (stroke && e.pointerId === stroke.id) commitStroke(); };
+const endPointer = (e) => { if (pan && e.pointerId === pan.id) { pan = null; return; }
+  if (tap && e.pointerId === tap.id) { const t = tap; tap = null; if (t.tool === 'fill') doFill(t.x, t.y); else pick(t.x, t.y); return; }
+  if (stroke && e.pointerId === stroke.id) commitStroke(); };
 $('live').addEventListener('pointerup', endPointer); $('live').addEventListener('pointercancel', (e) => { if (stroke && e.pointerId === stroke.id) { stroke = null; drawLive(); } pan = null; });
-$('stage').addEventListener('wheel', (e) => { e.preventDefault(); const r = $('stage').getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+// Two fingers: pinch to zoom and move, from any tool; quick two-finger tap = undo, three = redo (gestures.js).
+const GEST = window.StudioGestures.attach($('stage'), {
+  cancelStroke() { stroke = null; pan = null; tap = null; drawLive(); },
+  view(scale, dx, dy, cx, cy) { zoomAt(scale, cx, cy); S.panX += dx; S.panY += dy; applyView(); },
+  undo() { undo(); toast('Undo'); }, redo() { redo(); toast('Redo'); }, tip: (t) => setTimeout(() => toast(t), 900),
+});
+window.StudioGestures.wheel($('stage'), { zoomStep: (dir, cx, cy) => zoomAt(dir > 0 ? 1.15 : 1 / 1.15, cx, cy), pan: (dx, dy) => { S.panX += dx; S.panY += dy; applyView(); } });
+// Dragging the empty space around the paper moves it, whatever the tool.
+$('stage').addEventListener('pointerdown', (e) => { if (e.target !== $('stage') || GEST.busy()) return; capture($('stage'), e); pan = { id: e.pointerId, x: e.clientX, y: e.clientY, px: S.panX, py: S.panY }; });
+$('stage').addEventListener('pointermove', (e) => { if (pan && e.pointerId === pan.id && e.target === $('stage') && !GEST.busy()) { S.panX = pan.px + e.clientX - pan.x; S.panY = pan.py + e.clientY - pan.y; applyView(); } });
+$('stage').addEventListener('pointerup', (e) => { if (pan && e.pointerId === pan.id && e.target === $('stage')) pan = null; });
 
 // ------------------------------------------------------------------ dialogs
 function askText(title, value, ok) {

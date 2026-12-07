@@ -1,6 +1,6 @@
 {
   "name": "sprite-studio",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Central Sprite Studio for Rhopers' games: one pixel editor with a profile per game.",
   "type": "module",

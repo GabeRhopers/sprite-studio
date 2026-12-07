@@ -20,7 +20,7 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true });
 const page = await ctx.newPage();
-const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+const errs = []; page.on('pageerror', (e) => { errs.push(String(e)); if (process.env.STACK) console.log(e.stack); });
 const G = (fn, arg) => page.evaluate(fn, arg);
 const waitFor = async (fn, ms = 15000, arg) => { try { await page.waitForFunction(fn, arg, { timeout: ms }); return true; } catch { return false; } };
 const name = () => G(() => document.getElementById('projName').value);
@@ -150,6 +150,42 @@ await page.goto(URL0 + '?game=ce');
 await waitFor(() => !/My character/.test(document.getElementById('projName').value));
 ok(await G(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'iPad portrait: nothing runs off the side');
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/ipad.png` });
+
+// 11. Sprite set: a sheet with two drawings becomes a whole JurassicVania set (base rigged, the second drawing as run frames).
+await page.setViewportSize({ width: 1180, height: 820 });
+await page.goto(URL0 + '?game=jv');
+await waitFor(() => /Raptor/.test(document.getElementById('projName').value));
+const sheetPng = await G(() => {
+  const c = document.createElement('canvas'); c.width = 260; c.height = 100; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 260, 100);
+  for (let i = 0; i < 2; i++) { const o = i * 130 + 10; g.fillStyle = '#181425';
+    g.fillRect(o + 6, 32, 104, 14); g.fillRect(o + 34, 22, 44, 34); g.fillRect(o + 68, 12, 34, 26); g.fillRect(o + 44 + i * 6, 52, 10, 30); g.fillRect(o + 60 - i * 6, 52, 10, 30);
+    g.fillStyle = '#3c8c46'; g.fillRect(o + 8, 34, 100, 10); g.fillRect(o + 36, 24, 40, 30); g.fillStyle = '#e6c83c'; g.fillRect(o + 70, 14, 30, 22);
+    g.fillStyle = '#286432'; g.fillRect(o + 46 + i * 6, 54, 6, 26); g.fillRect(o + 62 - i * 6, 54, 6, 26); }
+  return c.toDataURL('image/png').split(',')[1];
+});
+await page.click('#btnSet');
+ok(await waitFor(() => !!document.getElementById('stPick')), 'Sprite set opens');
+await page.setInputFiles('#setFile', { name: 'dino.png', mimeType: 'image/png', buffer: Buffer.from(sheetPng, 'base64') });
+ok(await waitFor(() => document.querySelectorAll('[data-use]').length === 2), 'both drawings are found');
+ok(await waitFor(() => document.querySelectorAll('#setPrev canvas').length === 8), 'a preview for each of the 8 JurassicVania poses');
+await page.selectOption('[data-use="1"]', 'run');
+ok(await waitFor(() => /your drawings/.test(document.getElementById('setPrev').textContent)), 'the second drawing becomes the run frames');
+// Drag the neck joint a little: the parts follow.
+const before = await G(() => JSON.stringify(window.setMaker.ST.joints.neck));
+const rig = await page.locator('#setRig').boundingBox();
+const nj = await G(() => { const c = document.getElementById('setRig'), r = c.getBoundingClientRect(), Z = c.width / window.setMaker.ST.drawings.W, [x, y] = window.setMaker.ST.joints.neck;
+  return [r.left + ((x + 0.5) * Z) * r.width / c.width, r.top + ((y + 0.5) * Z) * r.height / c.height]; });
+await page.mouse.move(nj[0], nj[1]); await page.mouse.down(); await page.mouse.move(nj[0] - rig.width * 0.06, nj[1], { steps: 4 }); await page.mouse.up();
+ok(await G((b) => JSON.stringify(window.setMaker.ST.joints.neck) !== b, before), 'the neck joint can be dragged');
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/spriteset.png` });
+await page.fill('#setName', 'Test dino');
+await page.click('#setMake');
+ok(await waitFor(() => document.getElementById('projName').value === 'Test dino'), 'the sprite set opens as a new project');
+const dino = await G(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('zmstudio:p') && JSON.parse(localStorage.getItem(x)).name === 'Test dino'); return k ? JSON.parse(localStorage.getItem(k)) : null; });
+ok(!!dino && dino.w === 32 && dino.h === 32, 'saved on the JurassicVania canvas');
+ok(!!dino && dino.poses.length === 8 && dino.poses.every((p) => p.frames.length >= 1 && p.frames.every((f) => /[^.]/.test(f))), 'every pose has drawn frames');
+ok(!!dino && dino.poses.find((p) => p.name === 'run').frames.length === 1 && dino.poses.find((p) => p.name === 'idle').frames.length === 4, 'run = the drawing, idle = 4 breathing frames');
 
 ok(errs.length === 0, `no page errors (${errs.join(' | ')})`);
 await browser.close(); server.close();

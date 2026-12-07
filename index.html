@@ -113,10 +113,17 @@ footer { border-top: 1px solid var(--line); padding: 8px 16px 10px; display: gri
 .sktile.skip { opacity: .45; }
 .sktile canvas { width: 100%; height: 72px; image-rendering: pixelated; background: #1e4678; border-radius: 6px; }
 .sktile .row { flex-wrap: nowrap; gap: 4px; }
-.sktile select { flex: 1; min-height: 40px; }
+.sktile select { flex: 1; min-width: 0; min-height: 40px; }
 .sktile button { min-width: 44px; min-height: 40px; }
 .skprev { display: flex; gap: 8px; flex-wrap: wrap; }
 .skprev canvas { width: 240px; max-width: 100%; height: auto; image-rendering: pixelated; background: #1e4678; border-radius: 8px; }
+.setgrid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 720px) { .setgrid { grid-template-columns: 1fr; } }
+#setRig { width: 100%; height: auto; image-rendering: pixelated; background: #1e4678; border-radius: 8px; touch-action: none; cursor: crosshair; }
+.setprev { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.setprev figure { margin: 0; display: grid; gap: 2px; }
+.setprev canvas { width: 100%; height: auto; image-rendering: pixelated; background: #1e4678; border-radius: 6px; }
+.setprev figcaption { font-size: 12px; color: var(--muted, #9ab); }
 .plist { display: grid; gap: 6px; }
 .plist .item { display: flex; gap: 6px; align-items: center; }
 .plist .item button:first-child { flex: 1; text-align: left; }
@@ -155,6 +162,7 @@ label.opt { display: flex; gap: 6px; align-items: center; }
   <button id="btnUndo" title="Undo (Ctrl+Z)">Undo</button>
   <button id="btnRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
   <button id="btnSkin" title="Make a new look for a hero from a picture, or a color version">New skin</button>
+  <button id="btnSet" title="Make a whole sprite set (idle, walk, bite, hurt...) from a picture with 1 to 10 drawings of a character">Sprite set</button>
   <button id="btnImport" title="Import a picture into this frame">Import picture</button>
   <button id="btnExport" title="Export sprite sheet and data">Export</button>
   <button id="btnTry" class="try" title="Use this drawing in its game">Use in game ▶</button>
@@ -306,7 +314,8 @@ label.opt { display: flex; gap: 6px; align-items: center; }
 <input type="file" id="projIn" accept=".json,application/json" hidden>
 <input type="file" id="palIn" accept=".hex,.gpl,.txt,.json,.pal,text/plain,application/json" hidden>
 <input type="file" id="skFile" accept="image/*" hidden>
-<script type="module">import * as SM from './skinmaker.js'; window.SkinMaker = SM; window.dispatchEvent(new Event('skinmaker'));</script>
+<input type="file" id="setFile" accept="image/*" hidden>
+<script type="module">import * as SM from './skinmaker.js'; import * as SET from './setmaker.js'; window.SkinMaker = SM; window.SetMaker = SET; window.dispatchEvent(new Event('skinmaker'));</script>
 <div id="toast" role="status"></div>
 
 <script>
@@ -1376,6 +1385,187 @@ async function saveSkin(rawName, designs, variants, onlyVariants) {
 }
 // The game links here to make a skin for its hero: studio/index.html?newskin=fang
 { const want = new URLSearchParams(location.search).get('newskin'); if (want) setTimeout(() => openSkinMaker(want), 600); }
+
+// ------------------------------------------------------------------ sprite set maker (setmaker.js)
+// One picture with 1 to 10 drawings of a character -> a whole sprite set for this game's poses. One drawing is the base:
+// it is rigged (body type + joints you can drag) and moved by motion recipes; drawings given a pose are used as is.
+const SETM = () => window.SetMaker;
+const ST = { img: null, found: null, thumbs: [], use: [], flips: [], body: 'biped', joints: null, fw: 'default', size: 0.9, strength: 1,
+  colors: 'game', drawings: null, result: null, timer: 0, anim: 0, drag: null, showParts: true, name: 'New character' };
+function closeSetMaker() { cancelAnimationFrame(ST.anim); $('dialog').classList.remove('wide'); closeModal(); }
+function openSetMaker() {
+  if (!SETM()) { toast('Still loading, try again in a moment'); window.addEventListener('skinmaker', openSetMaker, { once: true }); return; }
+  commitFloat();
+  openModal(`<h3>Make a sprite set</h3>
+    <p class="label">Pick a picture with 1 to 10 drawings of one character: a sprite sheet, or a single drawing on a plain background or a transparent PNG. One drawing is the base; it gets a simple skeleton and every pose of ${esc(GAME.name)} is animated from it (${DEFAULT_POSES.join(', ')}). Other drawings on the sheet can be used as the frames of a pose.</p>
+    <div class="row"><button id="stPick" class="on">Choose a picture…</button><button id="stNo">Cancel</button></div>`, () => {
+    $('dialog').classList.remove('wide');
+    $('stNo').onclick = closeSetMaker;
+    $('stPick').onclick = () => $('setFile').click();
+  });
+}
+$('btnSet').onclick = openSetMaker;
+$('setFile').onchange = () => {
+  const file = $('setFile').files[0]; $('setFile').value = ''; if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = k < 1; g.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    startSetMaker({ w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data }, file.name.replace(/\.[^.]+$/, ''));
+  };
+  img.onerror = () => toast('That picture could not be opened');
+  img.src = URL.createObjectURL(file);
+};
+/** Open the maker on a picture ({w, h, data}). Also used by the tests. */
+function startSetMaker(img, name) {
+  const M = SETM();
+  ST.img = img; ST.found = M.findSprites(img, { max: M.MAX_DRAWINGS });
+  if (!ST.found.sprites.length) { toast('No drawing found on that picture'); return false; }
+  ST.name = (name || 'New character').slice(0, 24);
+  ST.use = ST.found.sprites.map((_, i) => (i ? 'skip' : 'base'));
+  ST.thumbs = ST.found.sprites.map((s) => window.SkinMaker.sampleSprite(img, ST.found.labels, s, Math.min(96 / s.w, 60 / s.h, 1)));
+  // Heads must point right: a first guess from where the body is heavier, the ⇆ buttons fix it.
+  ST.flips = ST.found.sprites.map((s) => !window.SkinMaker.facesRight(window.SkinMaker.mapColors(window.SkinMaker.sampleSprite(img, ST.found.labels, s, Math.min(1, 64 / s.w)), M.ENDESGA32)));
+  ST.fw = 'default';
+  ST.joints = null; ST.body = null;
+  showSetMaker(); return true;
+}
+function setCanvasOf() { const f = fwResolve(ST.fw); return f ? { canvas: f.canvas.slice(), margin: f.margin ?? 1 } : { canvas: GAME.size.slice(), margin: 1 }; }
+/** Sample the drawings again (base, sizes, flips, colors changed); the joints are guessed again. */
+function setPrepare() {
+  const M = SETM(); const base = ST.use.indexOf('base'); if (base < 0) return false;
+  const assign = {}; const flips = {};
+  ST.use.forEach((u, i) => { if (u !== 'base' && u !== 'skip') assign[i] = u; if (ST.flips[i]) flips[i] = true; });
+  const { canvas, margin } = setCanvasOf();
+  ST.drawings = M.prepareDrawings(ST.img, ST.found, { base, assign, flips, canvas, margin, size: ST.size, colors: ST.colors });
+  if (!ST.body) ST.body = M.guessBody(ST.drawings.base);
+  ST.joints = M.autoJoints(ST.drawings.base, ST.body);
+  return true;
+}
+function showSetMaker() {
+  const M = SETM();
+  const useOpts = (i) => `<option value="base">Base (rigged)</option><option value="skip">Not used</option>` + DEFAULT_POSES.map((p) => `<option value="${esc(p)}">Frame of ${esc(p)}</option>`).join('');
+  const tiles = ST.found.sprites.map((s, i) => `<div class="sktile" id="stt${i}"><canvas id="stc${i}" aria-label="Drawing ${i + 1}"></canvas>
+    <div class="row"><select data-use="${i}" aria-label="Use of drawing ${i + 1}">${useOpts(i)}</select>
+    <button data-sflip="${i}" title="Turn it around (the head must point right)">⇆</button></div></div>`).join('');
+  const bodies = Object.entries(M.BODIES).map(([k, b]) => `<option value="${k}">${b.name}</option>`).join('');
+  openModal(`<h3>Make a sprite set</h3>
+    <p class="label">Found ${ST.found.sprites.length} drawing${ST.found.sprites.length > 1 ? 's' : ''}. Choose the base and turn heads to the right with ⇆. Drawings set to “Frame of …” become that pose's frames.</p>
+    <div class="sktiles">${tiles}</div>
+    <div class="setgrid">
+      <div>
+        <canvas id="setRig" aria-label="Skeleton: drag the joints"></canvas>
+        <p class="label" id="setHelp">Drag the yellow joints so the parts (colors) match the body: neck, mouth corner, hip line (legs start below it), tail root.</p>
+        <div class="row"><label class="label" for="setBody">Body</label><select id="setBody">${bodies}</select>
+          <label><input type="checkbox" id="setParts" ${ST.showParts ? 'checked' : ''}> Show parts</label><button id="setAuto" title="Guess the joints again">Guess joints</button></div>
+        <div class="row"><label class="label" for="setFw">Canvas</label><select id="setFw">${fwOptions(ST.fw).replace(/<option value="">[^<]*<\/option>/, '')}</select>
+          <label class="label" for="setColors">Colors</label><select id="setColors"><option value="game">Game palette</option><option value="picture">Picture's own (16)</option></select></div>
+        <div class="row"><label class="label" for="setSize">Size</label><input type="range" id="setSize" min="40" max="100" value="${Math.round(ST.size * 100)}" style="flex:1">
+          <label class="label" for="setStrength">Motion</label><input type="range" id="setStrength" min="30" max="160" value="${Math.round(ST.strength * 100)}" style="flex:1"></div>
+      </div>
+      <div class="setprev" id="setPrev"></div>
+    </div>
+    <div class="row"><label class="label" for="setName">Name</label><input type="text" id="setName" maxlength="24" value="${esc(ST.name)}"></div>
+    <div class="row"><button id="setMake" class="on">Make the sprite set</button><button id="setNo">Cancel</button></div>`, () => {
+    $('dialog').classList.add('wide');
+    ST.found.sprites.forEach((s, i) => { const t = ST.thumbs[i]; const c = $('stc' + i); c.width = t[0].length; c.height = t.length; const g = c.getContext('2d');
+      t.forEach((row, y) => row.forEach((col, x) => { if (col) { g.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`; g.fillRect(x, y, 1, 1); } })); });
+    const sync = () => ST.use.forEach((u, i) => { document.querySelector(`[data-use="${i}"]`).value = u; $('stc' + i).style.transform = ST.flips[i] ? 'scaleX(-1)' : ''; $('stt' + i).classList.toggle('skip', u === 'skip'); });
+    document.querySelectorAll('[data-use]').forEach((sel) => sel.onchange = () => {
+      const i = +sel.dataset.use;
+      if (sel.value === 'base') ST.use = ST.use.map((u) => (u === 'base' ? 'skip' : u));
+      else if (ST.use[i] === 'base') { toast('Pick another drawing as the base first'); sync(); return; }
+      ST.use[i] = sel.value; sync(); setReprep();
+    });
+    document.querySelectorAll('[data-sflip]').forEach((b) => b.onclick = () => { const i = +b.dataset.sflip; ST.flips[i] = !ST.flips[i]; sync(); setReprep(); });
+    $('setBody').onchange = () => { ST.body = $('setBody').value; ST.joints = SETM().autoJoints(ST.drawings.base, ST.body); setRebuild(true); };
+    $('setAuto').onclick = () => { ST.joints = SETM().autoJoints(ST.drawings.base, ST.body); setRebuild(true); };
+    $('setParts').onchange = () => { ST.showParts = $('setParts').checked; drawRig(); };
+    $('setFw').onchange = () => { ST.fw = $('setFw').value; setReprep(); };
+    $('setColors').value = ST.colors; $('setColors').onchange = () => { ST.colors = $('setColors').value; setReprep(); };
+    $('setSize').oninput = () => { ST.size = +$('setSize').value / 100; setReprep(); };
+    $('setStrength').oninput = () => { ST.strength = +$('setStrength').value / 100; setRebuild(); };
+    $('setNo').onclick = closeSetMaker;
+    $('setMake').onclick = () => saveSet($('setName').value);
+    rigPointer($('setRig'));
+    sync(); setReprep(true);
+  });
+}
+function setReprep(now) {
+  clearTimeout(ST.timer);
+  const run = () => { try { setPrepare(); } catch (e) { console.warn(e); ST.drawings = null; } $('setBody').value = ST.body || 'biped'; setRebuild(true); };
+  if (now) run(); else ST.timer = setTimeout(run, 150);
+}
+function setRebuild(now) {
+  clearTimeout(ST.timer);
+  const run = () => {
+    try { ST.result = ST.drawings ? SETM().makeSet(ST.drawings, { body: ST.body, joints: ST.joints, poses: DEFAULT_POSES, strength: ST.strength, name: ST.name }) : null; }
+    catch (e) { console.warn(e); ST.result = null; }
+    $('setMake').disabled = !ST.result; drawRig(); setPreviews();
+  };
+  if (now) run(); else ST.timer = setTimeout(run, 120);
+}
+const RIG_Z = () => Math.max(4, Math.floor(520 / ST.drawings.W));
+function drawRig() {
+  const c = $('setRig'); if (!c || !ST.drawings) return;
+  const d = ST.drawings, Z = RIG_Z(); c.width = d.W * Z; c.height = d.H * Z;
+  const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+  const parts = ST.result && ST.result.rig.parts; const PC = SETM().PART_COLORS;
+  d.base.forEach((row, y) => row.forEach((v, x) => { if (v < 0) return; g.fillStyle = d.palette[v]; g.fillRect(x * Z, y * Z, Z, Z);
+    if (ST.showParts && parts && parts[y][x]) { g.globalAlpha = 0.45; g.fillStyle = PC[parts[y][x]]; g.fillRect(x * Z, y * Z, Z, Z); g.globalAlpha = 1; } }));
+  g.font = 'bold 12px system-ui, sans-serif'; g.textBaseline = 'bottom';
+  for (const [k, [x, y]] of Object.entries(ST.joints || {})) {
+    const cx = (x + 0.5) * Z, cy = (y + 0.5) * Z;
+    if (k === 'hip') { g.strokeStyle = '#fee761'; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(0, cy + Z / 2); g.lineTo(c.width, cy + Z / 2); g.stroke(); g.setLineDash([]); }
+    if (k === 'neck' || k === 'tail') { g.strokeStyle = '#fee76188'; g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, c.height); g.stroke(); }
+    g.fillStyle = '#181425'; g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.fill();
+    g.fillStyle = '#fee761'; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.fillText(SETM().JOINT_LABELS[k], cx + 10, cy - 4);
+  }
+}
+function rigPointer(c) {
+  const at = (e) => { const r = c.getBoundingClientRect(); const Z = RIG_Z(); return [((e.clientX - r.left) / r.width) * c.width / Z - 0.5, ((e.clientY - r.top) / r.height) * c.height / Z - 0.5]; };
+  c.onpointerdown = (e) => {
+    if (!ST.joints) return; const [x, y] = at(e); let best = null, bd = 2.5 * 2.5 * Math.max(1, 12 / RIG_Z());
+    for (const [k, [jx, jy]] of Object.entries(ST.joints)) { const d = (jx - x) ** 2 + (jy - y) ** 2; if (d < bd) { bd = d; best = k; } }
+    if (!best) return; ST.drag = best; c.setPointerCapture(e.pointerId); e.preventDefault();
+  };
+  c.onpointermove = (e) => { if (!ST.drag) return; const [x, y] = at(e);
+    ST.joints[ST.drag] = [Math.max(0, Math.min(ST.drawings.W - 1, Math.round(x))), Math.max(0, Math.min(ST.drawings.H - 1, Math.round(y)))]; drawRig(); setRebuild(); };
+  c.onpointerup = c.onpointercancel = () => { if (ST.drag) { ST.drag = null; setRebuild(true); } };
+}
+function setPreviews() {
+  cancelAnimationFrame(ST.anim);
+  const box = $('setPrev'); const r = ST.result; if (!box || !r) return;
+  const p = r.project; const L = SETM().RECIPE_LABELS;
+  box.innerHTML = p.poses.map((po, i) => `<figure><canvas id="setP${i}"></canvas><figcaption>${esc(po.name)} · ${r.recipes[po.name] === 'drawn' ? 'your drawings' : esc(L[r.recipes[po.name]] || r.recipes[po.name])}</figcaption></figure>`).join('');
+  const t0 = performance.now();
+  const tick = (t) => {
+    if (!$('setP0')) return;
+    p.poses.forEach((po, i) => { const n = Math.max(0, Math.floor(((t - t0) / 1000) * po.fps)); drawDesign($('setP' + i), p, po.name, n, 3); });
+    ST.anim = requestAnimationFrame(tick);
+  };
+  ST.anim = requestAnimationFrame(tick);
+}
+/** Save the set as a new project with this game's framework and open it. */
+async function saveSet(rawName) {
+  if (!ST.result) return;
+  const name = (rawName || '').trim().slice(0, 24) || 'New character';
+  const data = { ...ST.result.project, name };
+  const f = fwResolve(ST.fw);
+  if (f) { data.framework = ST.fw; data.pixelScale = f.pixelScale; if (f.bodyRadius) data.bodyRadius = f.bodyRadius; if (!data.mouth && f.mouth) data.mouth = f.mouth.slice(); }
+  if (!GAME.markers) delete data.mouth;
+  const id = 'p' + Date.now().toString(36);
+  await save();
+  const ok = await putProject(id, data);
+  closeSetMaker();
+  if (!ok) { toast('The sprite set could not be saved'); return; }
+  await loadProject(id);
+  toast(`“${name}” is ready: ${data.poses.length} poses. Touch up any frame here.`);
+}
+window.setMaker = { start: startSetMaker, ST, save: saveSet };
 
 // ------------------------------------------------------------------ export
 function buildSheet(scale) {

@@ -14,6 +14,20 @@ One sprite editor for all of Rhopers' games. Pick the game at the top; each game
 - **Import a palette** (top of the "Add preset colors" menu): a Lospec palette by name or link (lospec.com), a palette file (.hex, .gpl, .json, .txt) or pasted color codes. *Add* puts the new colors in your palette; *Replace* swaps the whole palette and moves every frame to the closest new colors (Undo brings it back). Inside Claude the page cannot reach Lospec; download the .hex there and use Open palette file.
 - **Import picture**, now with choices: Sharp (pixel art, drawings, sheets) or Smooth (photos, paintings) resizing, up to 32 new colors picked from the picture (Wu quantizer), and dithering (None, Floyd-Steinberg, Atkinson, Sierra Lite). Choices are remembered.
 
+## Sprite set from a picture (v1.3, the "Sprite set" button)
+Give it a picture with 1 to 10 drawings of one character (a sprite sheet, or one drawing on a plain background or a
+transparent PNG) and it makes every pose of the current game: idle, walk or swim, run, jump, fall, bite, claw, hurt,
+celebrate, dash, rest...
+- One drawing is the **base**. Pick a **body** (two legs, four legs, fish or swimmer, snake or eel, flyer) and drag the
+  yellow **joints** (neck, mouth corner, hip line, tail root, wing root); the colored parts show how it is cut.
+- Motion recipes move the parts per frame: breathing, leg swings with a lifted foot and a bob, a swimming wave, the jaw
+  opening for the bite (the widest frame is the "jaws open" frame), a light flash and recoil for hurt, a roar, a crouch and
+  leap. Drawn with RotSprite sampling, so lines stay crisp and no new colors appear; moving parts overlap the body so joints
+  never crack.
+- Other drawings on the sheet can be set as **Frame of <pose>**: your own drawings beat generated frames.
+- **Size**, **Motion** strength, **Canvas** (the game's frameworks) and **Colors** (the game palette, or the picture's own 16).
+- The set opens as a new project: touch up any frame with the normal tools.
+
 ## Cartoon Studio (v1.2, `cartoon.html`, the "Cartoon ✏️" button)
 Smooth drawing for cartoon sprites, with the same games, poses and up to 5 frames a pose.
 - **Brush** with Apple Pencil pressure (perfect-freehand), size and smoothing, **eraser**, **fill**, **color picker**, the game palette.
@@ -31,7 +45,7 @@ Smooth drawing for cartoon sprites, with the same games, poses and up to 5 frame
 - **Projects > Open project file** opens a `.sprite.json` from any studio. Files are checked first; broken ones are refused with a clear message.
 
 ## Run and test
-Open `index.html` through any static web server. Tests: `npm install && npx playwright install chromium && npm test` (unit tests for `tools.js`, then 36 pixel and 28 cartoon browser checks; add `--shots` to `node tests/e2e.mjs` for screenshots in `tests/out`).
+Open `index.html` through any static web server. Tests: `npm install && npx playwright install chromium && npm test` (unit tests for `tools.js` and `setmaker.js`, then 46 pixel and 28 cartoon browser checks; add `--shots` to `node tests/e2e.mjs` for screenshots in `tests/out`).
 
 ## Credits
 Palette: Endesga 32 by ENDESGA (lospec.com). Picture colors and dithering: image-q by Igor Bezkrovnyi (MIT, `vendor/`). Cartoon brush: perfect-freehand by Steve Ruiz (MIT, `vendor/`). Rotation: RotSprite method by Xenowhirl, Scale2x/EPX by Andrea Mazzoleni and Eric Johnston (own code in `tools.js`). Palettes fetched from Lospec belong to their authors (credited in the import dialog). Fonts: Pixelify Sans and Work Sans, SIL Open Font License (see `fonts/`). Studio code started from Creature Evolution's Sprite Studio.

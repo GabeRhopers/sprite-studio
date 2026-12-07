@@ -13,11 +13,19 @@
 - Picture import uses image-q (`vendor/image-q.js`, ESM, loaded on first import with `import()`; keep the `.js` name: hosts
   serve `.mjs` with the wrong type). Options in `S.importOpts` / `centralstudio.import`.
 - Lospec: `https://lospec.com/palette-list/<slug>.json` (CORS open); blocked inside a Claude page, so the dialog falls back to file/paste.
+- Sprite Set Maker (v1.3): `setmaker.js` (ES module, `window.SetMaker`; pure, unit tests `tests/setmaker.test.mjs`) reuses
+  skinmaker's sheet reader. `prepareDrawings` (base + "Frame of <pose>" drawings, one scale, game or picture colors, feet on
+  the bottom margin) -> `guessBody` / `autoJoints` (neck, mouth, hip, tail, wing) -> `rigParts` (head, jaw, body, tail,
+  front/back leg, wing; pivots) -> `prepareRig` (per-part layers, Scale2x x3, parts overlap the body by ~1.5 px) ->
+  `recipeFrames` (per pose name via `recipeFor`: idle, rest, walk, run, swim, fly, jump, fall, bite (`open`), claw, hurt
+  (flash), celebrate, dash, still) -> `drawPose` (inverse RotSprite sampling, `fillGaps`) -> `makeSet` (project + mouth).
+  UI: topbar "Sprite set" (`#btnSet`, `#setFile`), `window.setMaker` (start, ST, save) for tests. Research and next steps:
+  `sprite-studio/AUTO_ANIMATION_RESEARCH.md` (Claude assist on the Claude page, cartoon output, in-betweens).
 - Cartoon Studio: `cartoon.html` + `cartoon.js` (ES module). Frame = { lines, colors } canvases (+ `stale`/`url` PNG cache);
   project file `{kind:'cartoon', name, w, h, game, poses:[{name,fps,frames:[{lines,colors}]}]}` (PNG data URLs or null),
   `checkCartoonFile`. Stored in IndexedDB `centralstudio-cartoon` / store `projects`, key `<game>:<id>`; last project in
   `centralstudio.cartoon.last.<game>`. Profiles: `cartoonSize`. Fill = `fillArea` (walls = Lines alpha >= 96, grows 2 px under
   them); paper import = `paperToLines`. Brush = `vendor/perfect-freehand.js` (`getStroke`, `simulatePressure` unless pen).
   `window.cartoon` (S, save, buildSheet, openProject) is for tests. Not in the Claude page's cloud db yet (frames are too big for a doc).
-- Tests: `npm test` (unit + 36 pixel + 28 cartoon Playwright checks) must pass before release; GitHub Actions runs them, then publishes to Pages.
+- Tests: `npm test` (unit + 46 pixel + 28 cartoon Playwright checks) must pass before release; GitHub Actions runs them, then publishes to Pages.
 - Release: bump `CACHE` in `sw.js` and the version in package.json; list new files in `sw.js` CORE and the Pages copy step.

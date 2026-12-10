@@ -9,6 +9,6 @@
     "./schema/sheet.v1.json": "./schema/sprite-studio-sheet.v1.schema.json"
   },
   "files": ["sheet.js", "sheet.d.ts", "schema/", "docs/EXPORT_FORMAT.md"],
-  "scripts": { "test": "node --test tests/tools.test.mjs tests/setmaker.test.mjs tests/sheet.test.mjs && node tests/e2e.mjs && node tests/cartoon.e2e.mjs" },
+  "scripts": { "test": "node --test tests/tools.test.mjs tests/setmaker.test.mjs tests/sheet.test.mjs tests/ashes.test.mjs && node tests/e2e.mjs && node tests/cartoon.e2e.mjs" },
   "devDependencies": { "playwright": "1.63.0" }
 }

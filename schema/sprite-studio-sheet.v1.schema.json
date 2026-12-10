@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gaberhopers.github.io/sprite-studio/schema/sprite-studio-sheet.v1.schema.json",
+  "title": "Sprite Studio sheet, version 1",
+  "description": "The frames JSON exported next to a sprite sheet PNG. TexturePacker 'JSON Hash' layout plus Sprite Studio's meta fields. See docs/EXPORT_FORMAT.md.",
+  "type": "object",
+  "required": ["frames", "meta"],
+  "properties": {
+    "frames": {
+      "type": "object",
+      "description": "One entry per frame, named <pose>_<n> with n counted from 1.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["frame"],
+        "properties": {
+          "frame": { "$ref": "#/$defs/rect" },
+          "rotated": { "const": false },
+          "trimmed": { "const": false },
+          "spriteSourceSize": { "$ref": "#/$defs/rect" },
+          "sourceSize": { "$ref": "#/$defs/size" }
+        }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "required": ["format", "version", "image", "size", "frameSize", "animations"],
+      "properties": {
+        "app": { "type": "string", "description": "Which studio wrote it: Sprite Studio or Cartoon Studio." },
+        "format": { "const": "sprite-studio-sheet" },
+        "version": { "const": 1 },
+        "image": { "type": "string", "description": "File name of the PNG sheet." },
+        "size": { "$ref": "#/$defs/size", "description": "The whole PNG, in sheet pixels." },
+        "scale": { "type": "string", "description": "Export scale, as TexturePacker writes it (\"3\" = each drawing pixel is 3x3)." },
+        "frameSize": { "$ref": "#/$defs/size", "description": "One frame, in sheet pixels (drawing size x scale)." },
+        "game": { "type": "string", "description": "The Sprite Studio profile the drawing was made for (ce, jv, sb, my, gm...)." },
+        "markers": {
+          "type": "object",
+          "description": "Optional drawing markers, in drawing pixels (before scale).",
+          "properties": {
+            "framework": { "type": "string" },
+            "mouth": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+            "bodyRadius": { "type": "number" },
+            "pixelScale": { "type": "number" }
+          }
+        },
+        "animations": {
+          "type": "object",
+          "description": "Pose name -> its frames in play order and its speed. Row order in the PNG = key order here.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["frames", "fps"],
+            "properties": {
+              "frames": { "type": "array", "items": { "type": "string" } },
+              "fps": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "size": { "type": "object", "required": ["w", "h"], "properties": { "w": { "type": "integer", "minimum": 1 }, "h": { "type": "integer", "minimum": 1 } } },
+    "rect": { "type": "object", "required": ["x", "y", "w", "h"], "properties": { "x": { "type": "integer", "minimum": 0 }, "y": { "type": "integer", "minimum": 0 }, "w": { "type": "integer", "minimum": 1 }, "h": { "type": "integer", "minimum": 1 } } }
+  }
+}

@@ -7,7 +7,19 @@ One sprite editor for all of Rhopers' games. Pick the game at the top; each game
 | Creature Evolution | Every hero and reef creature as a starter drawing, New skin, mouth marker, bite "jaws open" frame |
 | JurassicVania | Mike's raptor with its poses (idle, run, jump, fall, land, bite, claw, hurt, dash) |
 | Season's Battle | 16x16 card pictures, Endesga 32 palette |
+| Rhopers Game Maker | 48x48 hero with the game's states (idle, walk, jump, swim, cast, win, lose); 32x32 enemies, items and blocks |
 | My own sprites | Free canvas for new ideas (default, small 16x16, tall 32x48) |
+
+## One export for every project (v1.5)
+Every project reads the same two files from **Export**: the sprite sheet PNG and the **Frames JSON**. The JSON is
+TexturePacker's "JSON Hash" layout (Phaser's `load.atlas` reads it as is) plus `meta.format`, `meta.version`,
+`meta.frameSize`, `meta.game` and `meta.animations` (each pose's frames and speed). The format is written down in
+[docs/EXPORT_FORMAT.md](docs/EXPORT_FORMAT.md), with a JSON schema in `schema/`.
+- `sheet.js` writes it (both studios) and reads it: `readSheet(json)` gives each pose's frame rectangles and refuses
+  broken files with a plain message; `cutFrames(image, sheet)` cuts the PNG into one picture per frame.
+- Projects get `sheet.js` pinned to a release: `npm install github:GabeRhopers/sprite-studio#v1.5.0`, then
+  `import { readSheet, cutFrames } from 'sprite-studio/sheet'` (types in `sheet.d.ts`).
+- A new project = a profile in `games.js` with the project's own pose names, plus `frameworks/<id>.json`.
 
 ## Tools added in v1.1
 - **Rotate / Scale…** (Edit panel): any angle and size, on the selection, the moving piece or the whole frame, with a live preview. *Clean pixel art* uses RotSprite (Scale2x three times, then each new pixel takes the color under its center), so lines stay one pixel wide and no new colors appear; *Simple* is plain nearest pixel.
@@ -56,7 +68,7 @@ Smooth drawing for cartoon sprites, with the same games, poses and up to 5 frame
 - **Projects > Open project file** opens a `.sprite.json` from any studio. Files are checked first; broken ones are refused with a clear message.
 
 ## Run and test
-Open `index.html` through any static web server. Tests: `npm install && npx playwright install chromium && npm test` (unit tests for `tools.js` and `setmaker.js`, then 58 pixel and 34 cartoon browser checks; add `--shots` to `node tests/e2e.mjs` for screenshots in `tests/out`).
+Open `index.html` through any static web server. Tests: `npm install && npx playwright install chromium && npm test` (unit tests for `tools.js`, `setmaker.js` and `sheet.js`, then 58 pixel and 34 cartoon browser checks; add `--shots` to `node tests/e2e.mjs` for screenshots in `tests/out`).
 
 ## Credits
 Palette: Endesga 32 by ENDESGA (lospec.com). Picture colors and dithering: image-q by Igor Bezkrovnyi (MIT, `vendor/`). Cartoon brush: perfect-freehand by Steve Ruiz (MIT, `vendor/`). Rotation: RotSprite method by Xenowhirl, Scale2x/EPX by Andrea Mazzoleni and Eric Johnston (own code in `tools.js`). Palettes fetched from Lospec belong to their authors (credited in the import dialog). Fonts: Pixelify Sans and Work Sans, SIL Open Font License (see `fonts/`). Studio code started from Creature Evolution's Sprite Studio.

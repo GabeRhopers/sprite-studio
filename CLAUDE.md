@@ -2,6 +2,14 @@
 
 - Plain static site, no build. `index.html` is the studio (one inline script), `games.js` holds one profile per game.
 - Game profile fields: `name`, `key` (browser storage name; MUST equal the game's own studio prefix: CE `spritestudio`, JurassicVania `zmstudio`), `size`, `poses`, `tryPoses`, `markers` (mouth tool + mouth guide), `jaws` (CE bite "jaws open"), `newSkin` (CE skin maker), `home` (drawing opened first), `play` (game link), `liveTry` (same-site direct try), `seeds` (id -> design version; bump to ship a new version), `stamps`.
+- Export contract (v1.5): `sheet.js` (ES module, `window.StudioSheet` in the pixel studio, imported by `cartoon.js`): `sheetData`
+  writes the frames JSON (TexturePacker hash + `meta.format: 'sprite-studio-sheet'`, `version: 1`, `frameSize`, `game`,
+  `markers`, `animations`), `readSheet` reads v1, older unversioned exports (v0) and plain TexturePacker hashes, `cutFrames`
+  slices the PNG. Spec `docs/EXPORT_FORMAT.md`, schema `schema/sprite-studio-sheet.v1.schema.json`, types `sheet.d.ts`,
+  unit tests `tests/sheet.test.mjs`. Projects install it pinned to a tag (`package.json` `exports['./sheet']`, `files`).
+  Bump `version` in the format only when a reader would misread the file; never change frame naming (`<pose>_<n>`).
+- `gm` profile = Rhopers Game Maker (GabeRhopers/CODEX): poses are its `CharacterSituation`s, hero 48x48, max 4 frames a pose
+  (CODEX stores them as `SkinAsset.frames["<pose>.<index from 0>"]`).
 - Per game: `frameworks/<id>.json` (canvas rules, must have `default`), `seeds/<id>/<seed>.json` (starter drawings).
 - Cloud storage (when published as a Claude page with `db`): `g/<game>/projects|history|trash/<id>`, `g/<game>/meta/seeds`.
 - Project file = studio format `{name,w,h,palette,poses:[{name,fps,frames:[string]}], ...framework fields}` plus `game`. `checkProjectFile` validates every import.

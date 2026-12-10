@@ -61,6 +61,19 @@ await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 ok(await waitFor(() => Object.keys(localStorage).some((k) => k.startsWith('sbstudio:p') && /[^.]/.test(JSON.stringify(JSON.parse(localStorage.getItem(k)).poses[0].frames[0]).replace(/[".]/g, ''))), 8000), 'a drawn pixel is saved for Season\'s Battle');
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/sb.png` });
 
+// 4b. Rhopers Game Maker: a 48x48 hero with the game's own pose names, exported in the shared sheet format.
+await page.goto(URL0 + '?game=gm');
+ok(await waitFor(() => document.getElementById('projName').value === 'My character'), 'Rhopers Game Maker starts a new drawing');
+ok(await waitFor(() => /Hero · 48×48/.test(document.getElementById('coords').textContent)), `the hero canvas is 48x48 (${await G(() => document.getElementById('coords').textContent)})`);
+ok(await G(() => window.studio.S.project.poses.map((p) => p.name).join(',')) === 'idle,walk,jump,swim,cast,win,lose', 'the poses are the game\'s character states');
+const gmBox = await page.locator('#stage canvas, canvas#cv, main canvas').first().boundingBox();
+await page.mouse.click(gmBox.x + gmBox.width / 2, gmBox.y + gmBox.height / 2);
+ok(await waitFor(() => window.StudioSheet && window.studio.S.project.poses[0].frames.length > 0), 'a frame is drawn');
+const gmSheet = await G(() => { const { canvas, json } = window.studio.buildSheet(1); const r = window.StudioSheet.readSheet(JSON.stringify(json));
+  return { w: canvas.width, h: canvas.height, format: json.meta.format, version: r.version, game: r.game, idle: r.poses[0].frames[0], frameSize: r.frameSize }; });
+ok(gmSheet.format === 'sprite-studio-sheet' && gmSheet.version === 1 && gmSheet.game === 'gm', `the export is a version 1 sheet for gm (${JSON.stringify(gmSheet)})`);
+ok(gmSheet.w === 48 * 5 && gmSheet.h === 48 * 7 && gmSheet.idle.key === 'idle_1' && gmSheet.idle.w === 48, 'the sheet has one 48x48 row per pose and reads back');
+
 // 5. Open project file: a Creature Evolution drawing opened while in JurassicVania is checked and saved there.
 await page.goto(URL0 + '?game=jv');
 await waitFor(() => /Raptor/.test(document.getElementById('projName').value));

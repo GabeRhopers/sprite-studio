@@ -231,14 +231,17 @@ ok(await G(() => window.studio.S.penOnly && document.getElementById('penOnly').c
 const p2 = await G(() => window.studio.S.panX);
 await touch([['down', 1, 0.5, 0.5], ['move', 1, 0.6, 0.5], ['up', 1, 0.6, 0.5]]);
 ok(await G((a) => window.studio.frame() === a[0] && window.studio.S.panX !== a[1], [before12, p2]), 'with Pencil only a finger moves instead of drawing');
+await G(() => { window.studio.S.color = 1; });
 await touch([['down', 3, 0.5, 0.5, 'pen'], ['up', 3, 0.5, 0.5, 'pen']]);
 ok(await G((b) => window.studio.frame() !== b, before12), 'the pencil still draws');
 // Touch and hold with the pencil on that dot picks its color (and leaves nothing new).
 const drawn = await G(() => window.studio.frame());
 await G(() => { window.studio.S.color = 0; });
-await touch([['down', 3, 0.5, 0.5, 'pen', 700], ['up', 3, 0.5, 0.5, 'pen']]);
+await touch([['down', 3, 0.5, 0.5, 'pen']]);
+const picked = await waitFor(() => window.studio.S.color === 1 && /picked/i.test(document.getElementById('toast').textContent), 5000);
+await touch([['up', 3, 0.5, 0.5, 'pen']]);
 ok(await G((d) => window.studio.frame() === d, drawn), 'touch and hold does not draw');
-ok(await G(() => window.studio.S.color !== 0 && /picked/i.test(document.getElementById('toast').textContent)), 'touch and hold picks the color');
+ok(picked, 'touch and hold picks the color');
 await page.click('#penOnly');
 // Zoom keys and the wheel.
 const z1 = await G(() => window.studio.S.zoom);

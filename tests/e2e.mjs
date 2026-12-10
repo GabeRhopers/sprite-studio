@@ -29,7 +29,7 @@ if (SHOTS) { const { mkdir } = await import('node:fs/promises'); await mkdir(SHO
 // 1. Creature Evolution is the default game and opens with its starter drawings.
 await page.goto(URL0);
 ok(await waitFor(() => document.getElementById('projName').value && !/My character/.test(document.getElementById('projName').value)), `opens a Creature Evolution drawing (${await name()})`);
-ok(await G(() => document.getElementById('gamePick').options.length === 4), 'the game list has 4 games');
+ok(await G(() => document.getElementById('gamePick').options.length === 5), 'the game list has 5 games');
 ok(await G(() => document.getElementById('gamePick').value === 'ce'), 'Creature Evolution is picked');
 ok(await G(() => Object.keys(localStorage).filter((k) => k.startsWith('spritestudio:')).length >= 50), 'all Creature Evolution starter drawings are there, under its own storage name');
 ok(await G(() => !document.getElementById('btnSkin').hidden), 'New skin is offered for Creature Evolution');

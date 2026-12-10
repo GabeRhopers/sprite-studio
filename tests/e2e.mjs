@@ -29,7 +29,7 @@ if (SHOTS) { const { mkdir } = await import('node:fs/promises'); await mkdir(SHO
 // 1. Creature Evolution is the default game and opens with its starter drawings.
 await page.goto(URL0);
 ok(await waitFor(() => document.getElementById('projName').value && !/My character/.test(document.getElementById('projName').value)), `opens a Creature Evolution drawing (${await name()})`);
-ok(await G(() => document.getElementById('gamePick').options.length === 5), 'the game list has 5 games');
+ok(await G(() => document.getElementById('gamePick').options.length === 6), 'the game list has 6 games');
 ok(await G(() => document.getElementById('gamePick').value === 'ce'), 'Creature Evolution is picked');
 ok(await G(() => Object.keys(localStorage).filter((k) => k.startsWith('spritestudio:')).length >= 50), 'all Creature Evolution starter drawings are there, under its own storage name');
 ok(await G(() => !document.getElementById('btnSkin').hidden), 'New skin is offered for Creature Evolution');
@@ -73,6 +73,19 @@ const gmSheet = await G(() => { const { canvas, json } = window.studio.buildShee
   return { w: canvas.width, h: canvas.height, format: json.meta.format, version: r.version, game: r.game, idle: r.poses[0].frames[0], frameSize: r.frameSize }; });
 ok(gmSheet.format === 'sprite-studio-sheet' && gmSheet.version === 1 && gmSheet.game === 'gm', `the export is a version 1 sheet for gm (${JSON.stringify(gmSheet)})`);
 ok(gmSheet.w === 48 * 5 && gmSheet.h === 48 * 7 && gmSheet.idle.key === 'idle_1' && gmSheet.idle.w === 48, 'the sheet has one 48x48 row per pose and reads back');
+
+// 4c. Ashes: the pixel hero is 48x42 with the game's poses, and its sheet is a version 1 sheet for 'as'.
+await page.goto(URL0 + '?game=as');
+ok(await waitFor(() => document.getElementById('projName').value === 'My character'), 'Ashes starts a new drawing');
+ok(await waitFor(() => /Ashes hero · 48×42/.test(document.getElementById('coords').textContent)), `the Ashes canvas is 48x42 (${await G(() => document.getElementById('coords').textContent)})`);
+ok(await G(() => window.studio.S.project.poses.map((p) => p.name).join(',')) === 'idle,run,jump,fall,attack,hurt,cheer,die', 'the poses are the Ashes hero poses');
+const asBox = await page.locator('#stage canvas, canvas#cv, main canvas').first().boundingBox();
+await page.mouse.click(asBox.x + asBox.width / 2, asBox.y + asBox.height / 2);
+ok(await waitFor(() => window.StudioSheet && window.studio.S.project.poses[0].frames.length > 0), 'an Ashes frame is drawn');
+const asSheet = await G(() => { const { canvas, json } = window.studio.buildSheet(1); const r = window.StudioSheet.readSheet(JSON.stringify(json));
+  return { w: canvas.width, h: canvas.height, game: r.game, version: r.version, idle: r.poses[0].frames[0] }; });
+ok(asSheet.game === 'as' && asSheet.version === 1 && asSheet.w === 48 * 5 && asSheet.h === 42 * 8 && asSheet.idle.key === 'idle_1' && asSheet.idle.h === 42,
+  `the Ashes export has one 48x42 row per pose (${JSON.stringify(asSheet)})`);
 
 // 5. Open project file: a Creature Evolution drawing opened while in JurassicVania is checked and saved there.
 await page.goto(URL0 + '?game=jv');

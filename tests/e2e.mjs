@@ -241,7 +241,7 @@ await touch([['down', 3, 0.5, 0.5, 'pen']]);
 const picked = await waitFor(() => window.studio.S.color === 1 && /picked/i.test(document.getElementById('toast').textContent), 5000);
 await touch([['up', 3, 0.5, 0.5, 'pen']]);
 ok(await G((d) => window.studio.frame() === d, drawn), 'touch and hold does not draw');
-ok(picked, 'touch and hold picks the color');
+ok(picked, 'touch and hold picks the color' + (picked ? '' : ' ' + JSON.stringify(await G(() => ({ c: window.studio.S.color, t: document.getElementById('toast').textContent, tool: window.studio.S.tool })))));
 await page.click('#penOnly');
 // Zoom keys and the wheel.
 const z1 = await G(() => window.studio.S.zoom);

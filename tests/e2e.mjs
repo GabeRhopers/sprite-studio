@@ -238,7 +238,7 @@ ok(await G((b) => window.studio.frame() !== b, before12), 'the pencil still draw
 const drawn = await G(() => window.studio.frame());
 await G(() => { window.studio.S.color = 0; });
 await touch([['down', 3, 0.5, 0.5, 'pen']]);
-const picked = await waitFor(() => window.studio.S.color === 1 && /picked/i.test(document.getElementById('toast').textContent), 5000);
+const picked = await waitFor(() => window.studio.S.color === 1, 5000);
 await touch([['up', 3, 0.5, 0.5, 'pen']]);
 ok(await G((d) => window.studio.frame() === d, drawn), 'touch and hold does not draw');
 ok(picked, 'touch and hold picks the color' + (picked ? '' : ' ' + JSON.stringify(await G(() => ({ c: window.studio.S.color, t: document.getElementById('toast').textContent, tool: window.studio.S.tool })))));

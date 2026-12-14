@@ -78,13 +78,13 @@ ok(gmSheet.w === 48 * 5 && gmSheet.h === 48 * 7 && gmSheet.idle.key === 'idle_1'
 await page.goto(URL0 + '?game=as');
 ok(await waitFor(() => document.getElementById('projName').value === 'My character'), 'Ashes starts a new drawing');
 ok(await waitFor(() => /Ashes hero · 48×42/.test(document.getElementById('coords').textContent)), `the Ashes canvas is 48x42 (${await G(() => document.getElementById('coords').textContent)})`);
-ok(await G(() => window.studio.S.project.poses.map((p) => p.name).join(',')) === 'idle,run,jump,fall,attack,hurt,cheer,die', 'the poses are the Ashes hero poses');
+ok(await G(() => window.studio.S.project.poses.map((p) => p.name).join(',')) === 'idle,run,jump,fall,attack,hurt,cheer,die,hang,climb,wall,land,dash', 'the poses are the Ashes hero poses');
 const asBox = await page.locator('#stage canvas, canvas#cv, main canvas').first().boundingBox();
 await page.mouse.click(asBox.x + asBox.width / 2, asBox.y + asBox.height / 2);
 ok(await waitFor(() => window.StudioSheet && window.studio.S.project.poses[0].frames.length > 0), 'an Ashes frame is drawn');
 const asSheet = await G(() => { const { canvas, json } = window.studio.buildSheet(1); const r = window.StudioSheet.readSheet(JSON.stringify(json));
   return { w: canvas.width, h: canvas.height, game: r.game, version: r.version, idle: r.poses[0].frames[0] }; });
-ok(asSheet.game === 'as' && asSheet.version === 1 && asSheet.w === 48 * 5 && asSheet.h === 42 * 8 && asSheet.idle.key === 'idle_1' && asSheet.idle.h === 42,
+ok(asSheet.game === 'as' && asSheet.version === 1 && asSheet.w === 48 * 5 && asSheet.h === 42 * 13 && asSheet.idle.key === 'idle_1' && asSheet.idle.h === 42,
   `the Ashes export has one 48x42 row per pose (${JSON.stringify(asSheet)})`);
 
 // 5. Open project file: a Creature Evolution drawing opened while in JurassicVania is checked and saved there.

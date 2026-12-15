@@ -3,6 +3,7 @@
 // Projects are kept in this browser's IndexedDB (cartoon frames are too big for the pixel studio's storage).
 import { getStroke } from './vendor/perfect-freehand.js';
 import { paperToLines, fillArea, checkCartoonFile } from './tools.js';
+import { sheetData } from './sheet.js';
 
 const $ = (id) => document.getElementById(id);
 const GAMES = window.STUDIO_GAMES;
@@ -264,11 +265,12 @@ const slug = () => (S.name || 'cartoon').toLowerCase().replace(/[^a-z0-9]+/g, '-
 /** One row per pose, one column per frame (5), same frame data as the pixel studio, so games load both the same way. */
 export function buildSheet(scale) {
   const fw = Math.round(S.w * scale), fh = Math.round(S.h * scale);
-  const c = mk(fw * SLOTS, fh * S.poses.length); const g = ctx2(c); g.imageSmoothingQuality = 'high'; const frames = {};
-  S.poses.forEach((po, r) => po.frames.forEach((f, i) => { g.drawImage(f.colors, i * fw, r * fh, fw, fh); g.drawImage(f.lines, i * fw, r * fh, fw, fh);
-    frames[`${po.name}_${i + 1}`] = { frame: { x: i * fw, y: r * fh, w: fw, h: fh }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, w: fw, h: fh }, sourceSize: { w: fw, h: fh } }; }));
-  const animations = Object.fromEntries(S.poses.map((po) => [po.name, { frames: po.frames.map((_, i) => `${po.name}_${i + 1}`), fps: po.fps }]));
-  return { canvas: c, json: { frames, meta: { app: 'Cartoon Studio', image: `${slug()}.png`, size: { w: c.width, h: c.height }, scale: String(scale), animations } } };
+  const c = mk(fw * SLOTS, fh * S.poses.length); const g = ctx2(c); g.imageSmoothingQuality = 'high';
+  S.poses.forEach((po, r) => po.frames.forEach((f, i) => { g.drawImage(f.colors, i * fw, r * fh, fw, fh); g.drawImage(f.lines, i * fw, r * fh, fw, fh); }));
+  // Same sheet format as the pixel studio (sheet.js, docs/EXPORT_FORMAT.md).
+  const json = sheetData({ poses: S.poses.map((po) => ({ name: po.name, fps: po.fps, count: po.frames.length })), frameW: fw, frameH: fh, columns: SLOTS,
+    app: 'Cartoon Studio', image: `${slug()}.png`, scale, game: GAME_ID });
+  return { canvas: c, json };
 }
 $('btnExport').onclick = () => openModal(`<h3>Export</h3><p class="label">Sprite sheet: one row per pose, one column per frame, plus the frames JSON the games already read.</p>
   <div class="row"><label class="label" for="exS">Size</label><select id="exS"><option value="1">100%</option><option value="0.5">50%</option><option value="0.25">25%</option></select></div>

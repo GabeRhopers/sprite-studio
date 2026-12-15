@@ -1,9 +1,14 @@
 {
   "name": "sprite-studio",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
-  "description": "Central Sprite Studio for Rhopers' games: one pixel editor with a profile per game.",
+  "description": "Central Sprite Studio for Rhopers' projects: one pixel editor with a profile per project, and the shared sheet format (sheet.js) projects read.",
   "type": "module",
-  "scripts": { "test": "node --test tests/tools.test.mjs tests/setmaker.test.mjs && node tests/e2e.mjs && node tests/cartoon.e2e.mjs" },
+  "exports": {
+    "./sheet": { "types": "./sheet.d.ts", "default": "./sheet.js" },
+    "./schema/sheet.v1.json": "./schema/sprite-studio-sheet.v1.schema.json"
+  },
+  "files": ["sheet.js", "sheet.d.ts", "schema/", "docs/EXPORT_FORMAT.md"],
+  "scripts": { "test": "node --test tests/tools.test.mjs tests/setmaker.test.mjs tests/sheet.test.mjs && node tests/e2e.mjs && node tests/cartoon.e2e.mjs" },
   "devDependencies": { "playwright": "1.63.0" }
 }

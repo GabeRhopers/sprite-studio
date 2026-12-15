@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#15181d">
 <script src="games.js"></script>
 <script src="gestures.js"></script>
-<script type="module">import * as T from "./tools.js"; window.StudioTools = T;</script>
+<script type="module">import * as T from "./tools.js"; import * as SH from "./sheet.js"; window.StudioTools = T; window.StudioSheet = SH;</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link href="fonts/fonts.css" rel="stylesheet" />
 <style>
@@ -1650,20 +1650,21 @@ async function saveSet(rawName) {
   toast(`“${name}” is ready: ${data.poses.length} poses. Touch up any frame here.`);
 }
 window.setMaker = { start: startSetMaker, ST, save: saveSet };
-window.studio = { S, frame: () => { const f = curPose().frames[S.frame]; return f ? Array.from(f).join(',') : ''; } };
+window.studio = { S, buildSheet, frame: () => { const f = curPose().frames[S.frame]; return f ? Array.from(f).join(',') : ''; } };
 
 // ------------------------------------------------------------------ export
 function buildSheet(scale) {
   const p = P(); const cols = SLOTS; const rows = p.poses.length;
   const c = document.createElement('canvas'); c.width = p.w * cols * scale; c.height = p.h * rows * scale;
-  const g = c.getContext('2d'); const frames = {};
+  const g = c.getContext('2d');
   p.poses.forEach((po, r) => po.frames.forEach((f, i) => {
     for (let k = 0; k < f.length; k++) if (f[k] >= 0) { g.fillStyle = p.palette[f[k]]; g.fillRect((i * p.w + (k % p.w)) * scale, (r * p.h + ((k / p.w) | 0)) * scale, scale, scale); }
-    frames[`${po.name}_${i + 1}`] = { frame: { x: i * p.w * scale, y: r * p.h * scale, w: p.w * scale, h: p.h * scale }, rotated: false, trimmed: false,
-      spriteSourceSize: { x: 0, y: 0, w: p.w * scale, h: p.h * scale }, sourceSize: { w: p.w * scale, h: p.h * scale } };
   }));
-  const anims = Object.fromEntries(p.poses.map((po) => [po.name, { frames: po.frames.map((_, i) => `${po.name}_${i + 1}`), fps: po.fps }]));
-  return { canvas: c, json: { frames, meta: { app: 'Sprite Studio', image: `${slug()}.png`, size: { w: c.width, h: c.height }, scale: String(scale), animations: anims } } };
+  // Sheet JSON: the shared format in sheet.js (docs/EXPORT_FORMAT.md), so every project reads the same thing.
+  const markers = {}; for (const k of ['framework', 'mouth', 'bodyRadius', 'pixelScale']) if (p[k] !== undefined) markers[k] = p[k];
+  const json = window.StudioSheet.sheetData({ poses: p.poses.map((po) => ({ name: po.name, fps: po.fps, count: po.frames.length })),
+    frameW: p.w * scale, frameH: p.h * scale, columns: cols, app: 'Sprite Studio', image: `${slug()}.png`, scale, game: GAME_ID, markers });
+  return { canvas: c, json };
 }
 /** A project file: the drawing plus which game it was made for. */
 function projectFileText() { return JSON.stringify({ ...serialize(P()), game: GAME_ID }); }

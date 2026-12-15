@@ -1,0 +1,30 @@
+{
+  "_about": "Sprite frameworks for Rhopers Game Maker (GabeRhopers/CODEX). A painted hero is 48x48 so it stands beside the built-in heroes; enemies, items and blocks are 32x32 (one tile). A framework copies 'default' and overrides only what it needs.",
+  "default": {
+    "name": "Hero",
+    "canvas": [48, 48],
+    "pixelScale": 3,
+    "margin": 0,
+    "facing": "right",
+    "bodyRadius": 11,
+    "poses": ["idle", "walk", "jump", "swim", "cast", "win", "lose"],
+    "framesPerPose": 4,
+    "rules": [
+      "Face right. The game flips the drawing when the hero turns left.",
+      "Feet on the bottom row: the game stands the hero on the bottom of the picture.",
+      "Up to 4 frames a pose; the game plays the first 4. Walk needs 2 frames to stride.",
+      "Idle is the base: a pose left empty shows the idle drawing."
+    ]
+  },
+  "thing": {
+    "extends": "default",
+    "name": "Enemy, item or block",
+    "canvas": [32, 32],
+    "bodyRadius": 8,
+    "rules": [
+      "One tile, 32x32.",
+      "An enemy plays up to 4 frames in a loop: draw them in one pose.",
+      "Items and blocks use one frame."
+    ]
+  }
+}

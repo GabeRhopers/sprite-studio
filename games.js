@@ -52,6 +52,17 @@ window.STUDIO_GAMES = {
     markers: false,
     seeds: {}, stamps: [],
   },
+  gm: {
+    // Rhopers Game Maker (GabeRhopers/CODEX). Poses are the game's character states; a painted hero is 48x48
+    // and up to 4 frames a state. The game reads the exported sheet with "Import from Sprite Studio".
+    name: 'Rhopers Game Maker',
+    key: 'gmstudio',
+    size: [48, 48], cartoonSize: [480, 480],
+    poses: ['idle', 'walk', 'jump', 'swim', 'cast', 'win', 'lose'],
+    tryPoses: ['idle', 'walk'],
+    markers: false,
+    seeds: {}, stamps: [],
+  },
   my: {
     name: 'My own sprites',
     key: 'mystudio',

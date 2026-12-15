@@ -8,6 +8,7 @@ One sprite editor for all of Rhopers' games. Pick the game at the top; each game
 | JurassicVania | Mike's raptor with its poses (idle, run, jump, fall, land, bite, claw, hurt, dash) |
 | Season's Battle | 16x16 card pictures, Endesga 32 palette |
 | Rhopers Game Maker | 48x48 hero with the game's states (idle, walk, jump, swim, cast, win, lose); 32x32 enemies, items and blocks |
+| Ashes | 48x42 pixel hero (idle, run, jump, fall, attack, hurt, cheer, die), matching the game's art/hero_px frames |
 | My own sprites | Free canvas for new ideas (default, small 16x16, tall 32x48) |
 
 ## One export for every project (v1.5)

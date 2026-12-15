@@ -48,7 +48,7 @@ The layout is TexturePacker's "JSON Hash", so tools that read TexturePacker atla
 | `meta.size` | The whole PNG. `meta.frameSize` is one frame (drawing size times `scale`). |
 | `meta.scale` | Export scale as a string, as TexturePacker writes it. `"3"` means every drawing pixel is 3x3. |
 | `meta.animations` | Pose name to its frames in play order and its speed. A pose with no drawing has `frames: []`. |
-| `meta.game` | The studio profile the drawing was made for (`ce`, `jv`, `sb`, `my`, `gm`...). Optional. |
+| `meta.game` | The studio profile the drawing was made for (`ce`, `jv`, `sb`, `my`, `gm`, `as`...). Optional. |
 | `meta.markers` | Optional drawing markers in drawing pixels, before scale: `framework`, `mouth` `[x, y]`, `bodyRadius`, `pixelScale`. |
 
 Rules every drawing follows (the studio's frameworks enforce them): frames face right, feet on the

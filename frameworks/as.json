@@ -1,0 +1,21 @@
+{
+  "_about": "Sprite frameworks for Ashes, the Godot metroidvania. A drawing here matches the game's pixel hero (art/hero_px): 48x42, facing right, standing on the bottom row with its anchor at (24, 42). Export the sheet (PNG + JSON) and the game reads it in the shared sheet format.",
+  "default": {
+    "name": "Ashes hero",
+    "canvas": [48, 42],
+    "pixelScale": 1,
+    "margin": 0,
+    "facing": "right",
+    "bodyRadius": 10,
+    "anchor": [24, 42],
+    "poses": ["idle", "run", "jump", "fall", "attack", "hurt", "cheer", "die"],
+    "framesPerPose": 3,
+    "rules": [
+      "Face right. The game flips the drawing when the hero turns left.",
+      "Feet on the bottom row: the game stands the hero on its anchor, bottom center (24, 42).",
+      "Frames the game plays today: idle 2, run 3, jump 1, fall 1, attack 2, hurt 2, cheer 2, die 2.",
+      "jump_1 is the game's jump_up and fall_1 is its jump_fall. Every other frame keeps its name (idle_1, run_3...).",
+      "Idle is the base: a pose left empty keeps the game's own drawing."
+    ]
+  }
+}

@@ -10,6 +10,9 @@
   Bump `version` in the format only when a reader would misread the file; never change frame naming (`<pose>_<n>`).
 - `gm` profile = Rhopers Game Maker (GabeRhopers/CODEX): poses are its `CharacterSituation`s, hero 48x48, max 4 frames a pose
   (CODEX stores them as `SkinAsset.frames["<pose>.<index from 0>"]`).
+- `as` profile = Ashes (Godot 4.7 + MetSys metroidvania; repo not on GitHub yet): pixel hero 48x42, anchor (24, 42), poses
+  idle, run, jump, fall, attack, hurt, cheer, die. Frame names match the game's `art/hero_px/hero.json` except `jump_1` =
+  `jump_up` and `fall_1` = `jump_fall`. `tests/ashes.test.mjs` checks the profile against the game's frame list.
 - Per game: `frameworks/<id>.json` (canvas rules, must have `default`), `seeds/<id>/<seed>.json` (starter drawings).
 - Cloud storage (when published as a Claude page with `db`): `g/<game>/projects|history|trash/<id>`, `g/<game>/meta/seeds`.
 - Project file = studio format `{name,w,h,palette,poses:[{name,fps,frames:[string]}], ...framework fields}` plus `game`. `checkProjectFile` validates every import.

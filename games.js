@@ -63,6 +63,17 @@ window.STUDIO_GAMES = {
     markers: false,
     seeds: {}, stamps: [],
   },
+  as: {
+    // Ashes (Godot 4.7 + MetSys metroidvania). Same hero as the game's art/hero_px: 48x42, feet on the bottom row,
+    // anchor (24, 42). Frame names match the game's hero.json, except jump/fall: the game calls them jump_up/jump_fall.
+    name: 'Ashes',
+    key: 'asstudio',
+    size: [48, 42], cartoonSize: [438, 387],
+    poses: ['idle', 'run', 'jump', 'fall', 'attack', 'hurt', 'cheer', 'die'],
+    tryPoses: ['idle', 'run'],
+    markers: false,
+    seeds: {}, stamps: [],
+  },
   my: {
     name: 'My own sprites',
     key: 'mystudio',

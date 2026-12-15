@@ -69,7 +69,8 @@ window.STUDIO_GAMES = {
     name: 'Ashes',
     key: 'asstudio',
     size: [48, 42], cartoonSize: [438, 387],
-    poses: ['idle', 'run', 'jump', 'fall', 'attack', 'hurt', 'cheer', 'die'],
+    // R22: the ledge hang and climb, the wall slide, the landing and the dash (Ashes v0.9.6 to v0.9.8).
+    poses: ['idle', 'run', 'jump', 'fall', 'attack', 'hurt', 'cheer', 'die', 'hang', 'climb', 'wall', 'land', 'dash'],
     tryPoses: ['idle', 'run'],
     markers: false,
     seeds: {}, stamps: [],

@@ -11,8 +11,10 @@ const fw = async () => JSON.parse(await readFile(new URL('frameworks/as.json', r
 
 // The frames Ashes v0.7 ships in art/hero_px/hero.json (48x42, anchor 24,42), and how many the game plays per pose.
 const ASHES_FRAMES = ['attack_1', 'attack_2', 'cheer_1', 'cheer_2', 'die_1', 'die_2', 'hurt_1', 'hurt_2', 'idle_1', 'idle_2',
-  'jump_fall', 'jump_up', 'run_1', 'run_2', 'run_3'];
-const COUNTS = { idle: 2, run: 3, jump: 1, fall: 1, attack: 2, hurt: 2, cheer: 2, die: 2 };
+  'jump_fall', 'jump_up', 'run_1', 'run_2', 'run_3',
+  // Ashes R20 to R22 (art/hero/hero.json): ledge hang and climb, wall slide, landing, dash.
+  'hang_1', 'hang_2', 'climb_1', 'climb_2', 'wall_1', 'wall_2', 'land_1', 'dash_1', 'dash_2'];
+const COUNTS = { idle: 2, run: 3, jump: 1, fall: 1, attack: 2, hurt: 2, cheer: 2, die: 2, hang: 2, climb: 2, wall: 2, land: 1, dash: 2 };
 // Sprite Studio names every frame <pose>_<n>; the game's two odd names map like this.
 const toAshes = (key) => ({ jump_1: 'jump_up', fall_1: 'jump_fall' })[key] || key;
 

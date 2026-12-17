@@ -1,22 +1,47 @@
 {
-  "_about": "Sprite frameworks for Ashes, the Godot metroidvania. A drawing here matches the game's pixel hero (art/hero_px): 48x42, facing right, standing on the bottom row with its anchor at (24, 42). Export the sheet (PNG + JSON) and the game reads it in the shared sheet format.",
+  "_about": "Sprite frameworks for Ashes, the Godot metroidvania. A drawing here matches the game's hero (art/hero): 48x42, facing right, standing on the bottom row with its anchor at (24, 42). Export the sheet (PNG + JSON) and the game reads it in the shared sheet format. The starter 'Ash' (seeds/as/ash.json) is the game's own hero as of R29.",
   "default": {
     "name": "Ashes hero",
-    "canvas": [48, 42],
+    "canvas": [
+      48,
+      42
+    ],
     "pixelScale": 1,
     "margin": 0,
     "facing": "right",
     "bodyRadius": 10,
-    "anchor": [24, 42],
-    "poses": ["idle", "run", "jump", "fall", "attack", "hurt", "cheer", "die", "hang", "climb", "wall", "land", "dash"],
-    "framesPerPose": 3,
+    "anchor": [
+      24,
+      42
+    ],
+    "poses": [
+      "idle",
+      "run",
+      "jump",
+      "fall",
+      "attack",
+      "attack_up",
+      "attack_down",
+      "hurt",
+      "cheer",
+      "die",
+      "hang",
+      "climb",
+      "wall",
+      "land",
+      "dash",
+      "turn"
+    ],
+    "framesPerPose": 4,
     "rules": [
       "Face right. The game flips the drawing when the hero turns left.",
       "Feet on the bottom row: the game stands the hero on its anchor, bottom center (24, 42).",
-      "Frames the game plays today: idle 2, run 3, jump 1, fall 1, attack 2, hurt 2, cheer 2, die 2, hang 2, climb 2, wall 2, land 1, dash 2.",
-      "Hang: both hands on a ledge corner at the top right (about x 31, y 3); the game drops the picture 9 px so the hands meet the ledge. Climb 1: one hand over the edge at row 20; climb 2: crouched on top, feet on the bottom row.",
-      "Wall: sliding down a wall on the right, a hand on it. Land: a short squash. Dash: leaning forward.",
-      "jump_1 is the game's jump_up and fall_1 is its jump_fall. Every other frame keeps its name (idle_1, run_3...).",
+      "Frames the game plays (Ashes R29): idle 4, run 8, jump 2, fall 2, attack 4, attack_up 3, attack_down 3, hurt 2, cheer 4, die 6, hang 2, climb 3, wall 2, land 2, dash 3, turn 2. A pose with more or fewer frames still plays.",
+      "Hands are 4 to 5 px with a lit knuckle and a dark ring, so they read on Ash's black body.",
+      "Hang: both hands hooked on a ledge corner at the top right (x 31.5, y 3); the game drops the picture 9 px so the hands meet the ledge. Climb, 3 frames: the corner at rows 12, 24, then standing on top (feet on the bottom row). A sheet with 2 climb frames uses rows 20 and 42.",
+      "Wall: sliding down a wall whose face is at x 31, a hand flat on it. Land: a short squash. Dash: leaning forward. Turn: the face swinging through the front.",
+      "attack_up and attack_down are the slashes up and down (in the air); without them the game keeps the jump or fall pose.",
+      "jump_1 is the game's jump_up and fall_1 is its jump_fall. Every other frame keeps its name (idle_1, run_8...).",
       "Idle is the base: a pose left empty keeps the game's own drawing."
     ]
   }

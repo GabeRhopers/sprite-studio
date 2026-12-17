@@ -13,8 +13,13 @@ const fw = async () => JSON.parse(await readFile(new URL('frameworks/as.json', r
 const ASHES_FRAMES = ['attack_1', 'attack_2', 'cheer_1', 'cheer_2', 'die_1', 'die_2', 'hurt_1', 'hurt_2', 'idle_1', 'idle_2',
   'jump_fall', 'jump_up', 'run_1', 'run_2', 'run_3',
   // Ashes R20 to R22 (art/hero/hero.json): ledge hang and climb, wall slide, landing, dash.
-  'hang_1', 'hang_2', 'climb_1', 'climb_2', 'wall_1', 'wall_2', 'land_1', 'dash_1', 'dash_2'];
-const COUNTS = { idle: 2, run: 3, jump: 1, fall: 1, attack: 2, hurt: 2, cheer: 2, die: 2, hang: 2, climb: 2, wall: 2, land: 1, dash: 2 };
+  'hang_1', 'hang_2', 'climb_1', 'climb_2', 'wall_1', 'wall_2', 'land_1', 'dash_1', 'dash_2',
+  // Ashes R29 (one rig, 52 frames): more frames per pose, up and down slashes, the turn.
+  'idle_3', 'idle_4', 'run_4', 'run_5', 'run_6', 'run_7', 'run_8', 'jump_2', 'fall_2', 'land_2', 'attack_3', 'attack_4',
+  'attack_up_1', 'attack_up_2', 'attack_up_3', 'attack_down_1', 'attack_down_2', 'attack_down_3', 'cheer_3', 'cheer_4',
+  'die_3', 'die_4', 'die_5', 'die_6', 'climb_3', 'dash_3', 'turn_1', 'turn_2'];
+const COUNTS = { idle: 4, run: 8, jump: 2, fall: 2, attack: 4, attack_up: 3, attack_down: 3, hurt: 2, cheer: 4, die: 6, hang: 2, climb: 3,
+  wall: 2, land: 2, dash: 3, turn: 2 };
 // Sprite Studio names every frame <pose>_<n>; the game's two odd names map like this.
 const toAshes = (key) => ({ jump_1: 'jump_up', fall_1: 'jump_fall' })[key] || key;
 
@@ -30,10 +35,24 @@ test('the Ashes profile and its framework agree on size, anchor and poses', asyn
 
 test('an Ashes sheet gives exactly the frames the game ships', async () => {
   const g = (await games()).as;
-  const sheet = sheetData({ poses: g.poses.map((name) => ({ name, fps: 8, count: COUNTS[name] })), frameW: 48, frameH: 42, columns: 5, game: 'as', image: 'hero.png' });
+  const sheet = sheetData({ poses: g.poses.map((name) => ({ name, fps: 8, count: COUNTS[name] })), frameW: 48, frameH: 42, columns: 8, game: 'as', image: 'hero.png' });
   const read = readSheet(JSON.stringify(sheet));
   assert.equal(read.game, 'as'); assert.equal(read.version, 1);
   const keys = read.poses.flatMap((p) => p.frames.map((f) => toAshes(f.key)));
   assert.deepEqual([...keys].sort(), [...ASHES_FRAMES].sort());
   assert.deepEqual(sheet.meta.frameSize, { w: 48, h: 42 });
+});
+
+test('the starter Ash is the game hero: 48x42, every pose, the profile palette size', async () => {
+  const g = (await games()).as;
+  const seed = JSON.parse(await readFile(new URL('seeds/as/ash.json', root), 'utf8'));
+  assert.equal(seed.w, 48); assert.equal(seed.h, 42); assert.deepEqual(seed.anchor, [24, 42]);
+  assert.deepEqual(seed.poses.map((p) => p.name), g.poses);
+  for (const p of seed.poses) {
+    assert.equal(p.frames.length, COUNTS[p.name], p.name);
+    for (const f of p.frames) assert.equal(f.length, 48 * 42);
+  }
+  assert.ok(seed.palette.length <= 62);
+  assert.ok(g.stamps.includes(seed.updatedAt), 'the starter keeps its stamp until someone edits it');
+  assert.equal(g.seeds.ash, seed.seedVersion);
 });

@@ -70,10 +70,13 @@ window.STUDIO_GAMES = {
     key: 'asstudio',
     size: [48, 42], cartoonSize: [438, 387],
     // R22: the ledge hang and climb, the wall slide, the landing and the dash (Ashes v0.9.6 to v0.9.8).
-    poses: ['idle', 'run', 'jump', 'fall', 'attack', 'hurt', 'cheer', 'die', 'hang', 'climb', 'wall', 'land', 'dash'],
+    // R29 (Ashes v0.13.0): up and down slashes and the turn; the starter "Ash" is the game's own hero, all 52 frames.
+    poses: ['idle', 'run', 'jump', 'fall', 'attack', 'attack_up', 'attack_down', 'hurt', 'cheer', 'die', 'hang', 'climb',
+      'wall', 'land', 'dash', 'turn'],
     tryPoses: ['idle', 'run'],
+    slots: 8,          // frames per pose (the run has 8)
     markers: false,
-    seeds: {}, stamps: [],
+    seeds: { 'ash': 1 }, stamps: ['2026-12-17T12:00:00.000Z'],
   },
   my: {
     name: 'My own sprites',

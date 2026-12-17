@@ -327,7 +327,6 @@ label.opt { display: flex; gap: 6px; align-items: center; }
 'use strict';
 
 // ------------------------------------------------------------------ constants
-const SLOTS = 5;                                   // frames per pose
 // Which game this session draws for (games.js): ?game=jv, else the last one used, else Creature Evolution.
 const GAMES = window.STUDIO_GAMES;
 const GAME_ID = (() => { const q = new URLSearchParams(location.search).get('game');
@@ -336,6 +335,7 @@ const GAME_ID = (() => { const q = new URLSearchParams(location.search).get('gam
   try { localStorage.setItem('centralstudio.game', g); } catch {}
   return g; })();
 const GAME = GAMES[GAME_ID];
+const SLOTS = GAME.slots || 5;                      // frames per pose (Ashes: 8, for its 8-frame run)
 const DBP = 'g/' + GAME_ID + '/';                  // cloud paths: g/<game>/projects/<id>, ...
 const DEFAULT_POSES = GAME.poses.slice();
 const ALPH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'; // palette index -> char

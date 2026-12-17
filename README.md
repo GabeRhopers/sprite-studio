@@ -66,6 +66,7 @@ Smooth drawing for cartoon sprites, with the same games, poses and up to 5 frame
 ## Moving drawings between the studio and a game
 - **Use in game** saves the drawing for its game. Where the studio and the game share a web address (both on `gaberhopers.github.io`), Creature Evolution opens it right away.
 - Otherwise it gives you a **project file** (`.sprite.json`) and a link to the game. Open the file in the game's own studio with **Open project file**, or paste it to Claude to make it the official drawing.
+- **Ashes:** Use in game > **Copy for Ashes**, then in Ashes Settings > **Paste Ash from the studio**. Works on an iPad with no files. Ashes' Settings > **Edit Ash in Sprite Studio** opens the studio here on Ash.
 - **Projects > Open project file** opens a `.sprite.json` from any studio. Files are checked first; broken ones are refused with a clear message.
 
 ## Run and test

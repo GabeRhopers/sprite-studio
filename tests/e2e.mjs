@@ -87,6 +87,11 @@ const asSheet = await G(() => { const { canvas, json } = window.studio.buildShee
 ok(asSheet.game === 'as' && asSheet.version === 1 && asSheet.w === 48 * 8 && asSheet.h === 42 * 16 && asSheet.idle.key === 'idle_1' && asSheet.idle.h === 42,
   `the Ashes export has one 48x42 row per pose (${JSON.stringify(asSheet)})`);
 
+// 4d. Ashes (R30): Use in game copies the drawing for the game and links to it.
+await page.click('#btnTry');
+ok(await waitFor(() => !!document.getElementById('useAshes') && !!document.getElementById('usePlay')), 'Ashes: Use in game offers Copy for Ashes and a link to the game');
+await page.click('#useNo');
+
 // 5. Open project file: a Creature Evolution drawing opened while in JurassicVania is checked and saved there.
 await page.goto(URL0 + '?game=jv');
 await waitFor(() => /Raptor/.test(document.getElementById('projName').value));

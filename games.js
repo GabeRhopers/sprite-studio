@@ -75,6 +75,9 @@ window.STUDIO_GAMES = {
       'wall', 'land', 'dash', 'turn'],
     tryPoses: ['idle', 'run'],
     slots: 8,          // frames per pose (the run has 8)
+    // R30: Use in game copies the drawing; Ashes takes it back in Settings (works on an iPad, no files).
+    play: 'https://claude.ai/artifact/8S69fe7VzRUb3Z63Azdykn',
+    pasteInto: 'Settings, Paste Ash from the studio',
     markers: false,
     seeds: { 'ash': 1 }, stamps: ['2026-12-17T12:00:00.000Z'],
   },

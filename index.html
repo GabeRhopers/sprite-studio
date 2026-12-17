@@ -1898,6 +1898,8 @@ $('btnTry').onclick = async () => {
   // Same web address as the game (both on gaberhopers.github.io): the game reads this drawing directly.
   const live = GAME.liveTry && location.hostname === GAME.liveTry.host;
   if (live) { location.href = GAME.liveTry.url.replace('{id}', encodeURIComponent(S.id)).replace('{pose}', S.pose); return; }
+  // Ashes (R30): the game takes the drawing back by paste (Settings > Paste Ash from the studio), so an iPad needs no files.
+  if (GAME.pasteInto) { openPasteModal(); return; }
   openModal(`<h3>Use in ${esc(GAME.name)}</h3>
     <p class="label">Save the project file, then open it with <b>Open project file</b> in the game's own Sprite Studio. Or copy it and paste it to Claude to make it the game's official drawing.</p>
     <div class="row"><button id="useFile" class="on">Save project file</button><button id="useCopy">Copy project</button>${GAME.play ? '<a id="usePlay" class="btnlink" target="_blank" rel="noopener" href="' + esc(GAME.play) + '">Open the game ↗</a>' : ''}<button id="useNo">Close</button></div>`, () => {
@@ -1905,7 +1907,26 @@ $('btnTry').onclick = async () => {
     $('useFile').onclick = async () => { const ok = await saveFile(`${slug()}.sprite.json`, projectFileText()); if (ok === false) toast('Use Copy project instead'); };
     $('useCopy').onclick = async () => { try { await navigator.clipboard.writeText(projectFileText()); toast('Project copied'); } catch { toast('Copy failed'); } };
   });
-}; $('btnSettings').onclick = openCanvasSettings;
+};
+function openPasteModal() {
+  openModal(`<h3>Use in ${esc(GAME.name)}</h3>
+    <p class="label">1. Press <b>Copy for ${esc(GAME.name)}</b>.<br>2. In ${esc(GAME.name)}: ${esc(GAME.pasteInto)}.<br>3. Touch and hold the box, Paste, then <b>Use this Ash</b>.</p>
+    <div class="row"><button id="useAshes" class="on">Copy for ${esc(GAME.name)}</button>${GAME.play ? '<a id="usePlay" class="btnlink" target="_blank" rel="noopener" href="' + esc(GAME.play) + '">Open ' + esc(GAME.name) + ' ↗</a>' : ''}<button id="useFile">Save project file</button><button id="useNo">Close</button></div>
+    <div id="useOut"></div>`, () => {
+    $('useNo').onclick = closeModal;
+    $('useFile').onclick = async () => { const ok = await saveFile(`${slug()}.sprite.json`, projectFileText()); if (ok === false) toast('Use Copy instead'); };
+    $('useAshes').onclick = async () => {
+      const text = projectFileText();
+      try { await navigator.clipboard.writeText(text); toast(`Copied. Now paste it in ${GAME.name}.`); $('useOut').innerHTML = '<p class="label">Copied. Now open ' + esc(GAME.name) + ' and paste it.</p>'; }
+      catch {
+        // No clipboard here: show the text selected, so it can be copied by hand (touch and hold, Copy).
+        $('useOut').innerHTML = '<p class="label">Copy this text (touch and hold, Select All, Copy):</p><textarea id="useText" readonly style="width:100%;height:90px;font:12px monospace"></textarea>';
+        const t = $('useText'); t.value = text; t.focus(); t.select();
+      }
+    };
+  });
+}
+$('btnSettings').onclick = openCanvasSettings;
 $('colorEdit').oninput = () => { if (S.color < 0) return; if (!colorEditUndo) { pushUndo(); colorEditUndo = true; } P().palette[S.color] = $('colorEdit').value; render(); renderPalette(); renderFrames(); };
 let colorEditUndo = false; $('colorEdit').onchange = () => { colorEditUndo = false; changed(true); };
 $('addColor').onclick = () => { if (P().palette.length >= MAX_COLORS) { toast('Palette is full (62 colors)'); return; } pushUndo();
